@@ -9,6 +9,11 @@ skills-lock.json
 docs/seguridad-report.html
 **/seguridad-report.html
 
+# Assets / scripts solo locales para armar PPT (no van al remoto)
+docs/ppt-assets/
+docs/scripts/generar_ppt_seguridad_s14.py
+docs/scripts/generar_ppt_sem13_testing.py
+
 # Secretos
 .env
 .env.*
