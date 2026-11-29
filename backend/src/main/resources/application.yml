@@ -93,3 +93,16 @@ app:
     enabled: ${IDEMPOTENCY_ENABLED:true}
     # Ventana para reutilizar la misma respuesta ante reintentos con Idempotency-Key.
     ttl-hours: ${IDEMPOTENCY_TTL_HOURS:24}
+  # Adjuntos: metadatos en PostgreSQL; binario en disco (local) o AWS S3.
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    bucket: ${STORAGE_BUCKET:}
+    region: ${AWS_REGION:us-east-1}
+    key-prefix: ${STORAGE_KEY_PREFIX:rrhh}
+    local-root: ${STORAGE_LOCAL_ROOT:./uploads}
+    # LocalStack / MinIO (opcional). Vacío = AWS real.
+    endpoint: ${STORAGE_ENDPOINT:}
+    path-style-access: ${STORAGE_PATH_STYLE:false}
+    access-key: ${AWS_ACCESS_KEY_ID:}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:}
+    profile: ${AWS_PROFILE:}

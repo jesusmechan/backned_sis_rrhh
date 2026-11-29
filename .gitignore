@@ -94,8 +94,9 @@ mobile/android/captures/
 database/backups/
 *.dump
 
-# Logs del backend
+# Logs del backend / adjuntos locales
 backend/logs/
+backend/uploads/
 
 # Reportes ZAP generados (se versiona el resumen en docs/seguridad/)
 security/zap/reports/*.md

@@ -1,0 +1,162 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "RR. HH. Andina — descanso médico",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "happy-path",
+        "label": "Camino feliz",
+        "focus": ["registrar", "adjuntar", "validar", "aprobado", "avisar"],
+        "note": "Solicitante adjunta certificado/CITT; RR. HH. valida plazo 72h y aprueba."
+      },
+      {
+        "id": "reject-path",
+        "label": "Rechazo",
+        "focus": ["validar", "rechazado", "descuento", "avisar"],
+        "note": "Documento inválido o fuera de plazo: inasistencia injustificada y descuento."
+      },
+      {
+        "id": "notify-path",
+        "label": "Notificación",
+        "focus": ["aprobado", "rechazado", "avisar"],
+        "note": "Al cierre se notifica al trabajador y al jefe inmediato (el jefe no aprueba)."
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "trabajador", "label": "Trabajador" },
+    { "id": "rrhh", "label": "RR. HH." },
+    { "id": "sistema", "label": "Sistema" }
+  ],
+  "phases": [
+    { "id": "registro", "label": "Registro", "fromCol": 0, "toCol": 1 },
+    { "id": "validacion", "label": "Validación", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "cierre", "label": "Cierre", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    {
+      "id": "circuito",
+      "label": "CFG-PERMISO-SALUD",
+      "lane": "rrhh",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": ["registrar", "adjuntar", "validar", "aprobado", "avisar"],
+  "nodes": [
+    {
+      "id": "registrar",
+      "lane": "trabajador",
+      "col": 0,
+      "type": "frontend",
+      "label": "Registrar solicitud",
+      "sublabel": "tipo SALUD",
+      "width": 140
+    },
+    {
+      "id": "adjuntar",
+      "lane": "trabajador",
+      "col": 1,
+      "type": "frontend",
+      "label": "Adjuntar certificado",
+      "sublabel": "PDF / CITT · 72h",
+      "tag": "Paso 1",
+      "width": 148
+    },
+    {
+      "id": "validar",
+      "lane": "rrhh",
+      "col": 2,
+      "type": "security",
+      "label": "Verificar validez",
+      "sublabel": "plazo 72h · CITT",
+      "tag": "Paso 2",
+      "width": 140
+    },
+    {
+      "id": "rechazado",
+      "lane": "rrhh",
+      "col": 3,
+      "type": "security",
+      "label": "RECHAZADO",
+      "sublabel": "injustificado",
+      "width": 128
+    },
+    {
+      "id": "aprobado",
+      "lane": "sistema",
+      "col": 4,
+      "type": "backend",
+      "label": "APROBADO",
+      "sublabel": "justifica pago",
+      "width": 128
+    },
+    {
+      "id": "descuento",
+      "lane": "sistema",
+      "col": 3,
+      "type": "database",
+      "label": "Descuento planilla",
+      "sublabel": "dias_no_laborados",
+      "width": 140
+    },
+    {
+      "id": "avisar",
+      "lane": "trabajador",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Notificar",
+      "sublabel": "trabajador + jefe",
+      "width": 132
+    }
+  ],
+  "edges": [
+    { "id": "reg-adj", "from": "registrar", "to": "adjuntar", "label": "POST", "variant": "emphasis" },
+    { "id": "adj-val", "from": "adjuntar", "to": "validar", "label": "completar", "variant": "emphasis" },
+    { "id": "val-ok", "from": "validar", "to": "aprobado", "label": "aprobar", "variant": "emphasis" },
+    { "id": "ok-avisar", "from": "aprobado", "to": "avisar", "label": "resultado", "variant": "emphasis" },
+    {
+      "id": "val-no",
+      "from": "validar",
+      "to": "rechazado",
+      "label": "rechazar",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "rej-desc",
+      "from": "rechazado",
+      "to": "descuento",
+      "label": "inasistencia",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "rej-avisar",
+      "from": "rechazado",
+      "to": "avisar",
+      "label": "resultado",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Registro",
+      "items": ["El trabajador registra el descanso y adjunta certificado médico o CITT dentro de 72 h desde la reincorporación."]
+    },
+    {
+      "dot": "emerald",
+      "title": "Validación RR. HH.",
+      "items": ["RR. HH. verifica documento y plazo; puede devolver al paso de carga. Si supera 20 días, tramita canje CITT. El jefe no aprueba."]
+    },
+    {
+      "dot": "rose",
+      "title": "Planilla",
+      "items": ["Aprobado: justifica asistencia (sin descuento). Rechazado: días como inasistencia injustificada. Se notifica a trabajador y jefe."]
+    }
+  ]
+}

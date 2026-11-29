@@ -28,4 +28,4 @@ Guía completa para el compañero (paso a paso, confianza del certificado, caduc
 
 → **[`../docs/INSTALAR_IOS_SIDELOADLY.md`](../docs/INSTALAR_IOS_SIDELOADLY.md)**
 
-Usuarios de prueba: `juan.espinoza` / `Andina2026` (ver tabla en la guía).
+Usuarios de prueba: `isabel.pinedo` / `Andina2026` (ver tabla en la guía).

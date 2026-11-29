@@ -26,11 +26,11 @@ import pe.andina.rrhh.domain.model.enums.ModalidadContrato;
 import pe.andina.rrhh.domain.model.RegimenLaboral;
 import pe.andina.rrhh.domain.model.enums.RegimenPensionario;
 import pe.andina.rrhh.application.port.out.ReglasPlanillaPort;
-import pe.andina.rrhh.application.dto.AppDtos.AsientoLineaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.AsientoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaDetalleResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaResponse;
+import pe.andina.rrhh.application.dto.AsientoLineaResponse;
+import pe.andina.rrhh.application.dto.AsientoResponse;
+import pe.andina.rrhh.application.dto.PlanillaDetalleResponse;
+import pe.andina.rrhh.application.dto.PlanillaRequest;
+import pe.andina.rrhh.application.dto.PlanillaResponse;
 import pe.andina.rrhh.application.dto.BoletaPdfFile;
 import pe.andina.rrhh.application.port.out.AsientoContablePort;
 import pe.andina.rrhh.application.port.out.ContratoPort;
@@ -350,10 +350,7 @@ public class PlanillaService implements PlanillaUseCase {
     private BigDecimal diasNoLaborados(Integer idEmpleado, LocalDate desde, LocalDate hasta) {
         long dias = 0;
         for (SolicitudPermiso s : permisoRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudPermisoDesc(idEmpleado)) {
-            if (s.getEstado() != EstadoSolicitud.APROBADO) {
-                continue;
-            }
-            if (s.getTipoPermiso() != null && Boolean.TRUE.equals(s.getTipoPermiso().getEsVacaciones())) {
+            if (!cuentaComoAusenciaDescontable(s)) {
                 continue;
             }
             LocalDate ini = s.getFechaInicio().isBefore(desde) ? desde : s.getFechaInicio();
@@ -364,6 +361,24 @@ public class PlanillaService implements PlanillaUseCase {
             dias += fin.toEpochDay() - ini.toEpochDay() + 1;
         }
         return BigDecimal.valueOf(dias).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Ausencia descontable: permisos aprobados que no justifican asistencia (p. ej. particular),
+     * o descanso médico rechazado (inasistencia injustificada según BPMN).
+     */
+    private boolean cuentaComoAusenciaDescontable(SolicitudPermiso s) {
+        if (s.getTipoPermiso() == null) {
+            return false;
+        }
+        boolean justifica = Boolean.TRUE.equals(s.getTipoPermiso().getJustificaAsistencia())
+                || Boolean.TRUE.equals(s.getTipoPermiso().getEsVacaciones());
+        if (s.getEstado() == EstadoSolicitud.APROBADO) {
+            return !justifica;
+        }
+        // Descanso médico rechazado → inasistencia injustificada con descuento
+        return s.getEstado() == EstadoSolicitud.RECHAZADO
+                && "SALUD".equalsIgnoreCase(s.getTipoPermiso().getCodigo());
     }
 
     private AsientoContable generarAsiento(Planilla p) {

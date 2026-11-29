@@ -19,7 +19,7 @@ Consume la API Spring Boot (`/api`) en local o en la nube (Render).
 1. Abre el enlace de descarga **desde el propio teléfono** (Chrome / navegador).
 2. Si pide permiso, permite **instalar apps de orígenes desconocidos** para el navegador.
 3. Abre el APK descargado e instala **Andina RRHH**.
-4. Usuario de prueba: `juan.espinoza` / `Andina2026`.
+4. Usuario de prueba: `isabel.pinedo` / `Andina2026`.
 
 > Enlace directo:  
 > `https://github.com/jesusmechan/backned_sis_rrhh/raw/main/mobile/releases/andina-rrhh-arm64-v1.0.0.apk`
@@ -150,7 +150,7 @@ Contraseña: **`Andina2026`**
 
 | Usuario | Rol |
 |---------|-----|
-| `juan.espinoza` | EMPLEADO |
+| `isabel.pinedo` | EMPLEADO |
 | `jesus.pantoja` | JEFE |
 | `carla.reyes` | RRHH |
 | `jesus.mechan` | ADMIN |

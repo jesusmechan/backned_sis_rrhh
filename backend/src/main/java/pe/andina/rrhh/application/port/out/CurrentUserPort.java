@@ -23,7 +23,11 @@ public interface CurrentUserPort {
         return tienePermiso(Permisos.ALCANCE_EQUIPO);
     }
 
-    /** Ve solicitudes de otros trabajadores (organización completa o su equipo). */
+    /**
+     * Alcance operativo amplio (organización o equipo).
+     * No abre el listado de «mis permisos»; ese listado es siempre propio.
+     * Se usa en desempeño, personal y similares.
+     */
     default boolean veConjuntoOperativo() {
         return alcanceOrganizacion() || alcanceEquipo();
     }

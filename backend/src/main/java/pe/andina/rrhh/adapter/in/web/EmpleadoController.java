@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import pe.andina.rrhh.application.dto.PageResponses;
-import pe.andina.rrhh.application.dto.AppDtos.CargaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.EmpleadoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.EmpleadoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
+import pe.andina.rrhh.application.dto.CargaResponse;
+import pe.andina.rrhh.application.dto.EmpleadoRequest;
+import pe.andina.rrhh.application.dto.EmpleadoResponse;
+import pe.andina.rrhh.application.dto.PageResponse;
 import pe.andina.rrhh.application.port.in.CargaExcelUseCase;
 import pe.andina.rrhh.application.port.in.EmpleadoUseCase;
 

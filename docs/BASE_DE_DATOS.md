@@ -4,23 +4,23 @@ PostgreSQL 16+. Los scripts viven en `database/` y se ejecutan desde **pgAdmin**
 
 ## Orden de ejecución
 
-**Install limpio** (borrar la BD y empezar de cero): Drop de `rrhh_andina` → `00` → `01`. Ver `database/README.md`.
+**Install limpio** (borrar la BD y empezar de cero): Drop de `rrhh_andina` → `00` → `01` → `02`. Ver `database/README.md`.
 
 | # | Archivo | Dónde | Qué hace |
 |---|---|---|---|
 | 0 | `00_create_database.sql` | Query Tool sobre **postgres** | Crea `rrhh_andina` |
-| 1 | `01_install.sql` | Query Tool sobre **rrhh_andina** | Esquema completo + menú, cuentas demo, flujos y adjuntos |
-| 2 | `02_reset.sql` | Misma conexión | Opcional: limpia trámites y deja las cuentas demo |
+| 1 | `01_schema.sql` | Query Tool sobre **rrhh_andina** | DDL completo (tipos, tablas, triggers, vistas) |
+| 2 | `02_data.sql` | Misma conexión | Catálogos, menú, cuentas demo y flujos |
 
 En el Query Tool del `00`, dejar **Auto commit** activo. `CREATE DATABASE` no puede ir dentro de una transacción.
 
-`01_install.sql` empieza con `DROP SCHEMA public CASCADE`. Se puede repetir sobre `rrhh_andina` sin tocar otras bases. Contiene **todas** las `CREATE TABLE` (personal, contratos, trámites, adjuntos, planilla, contabilidad, desempeño, reclutamiento y organigrama).
+`01_schema.sql` empieza con `DROP SCHEMA public CASCADE`. Se puede repetir sobre `rrhh_andina` (junto con `02_data.sql`) sin tocar otras bases.
 
 ## Modelo de aprobación
 
 La solicitud **no** guarda al aprobador. El circuito se arma así:
 
-1. `configuracion_aprobacion` — cabecera por tipo de trámite (salud, vacaciones, horas extras, …).
+1. `configuracion_aprobacion` — cabecera por tipo de trámite (descanso médico, vacaciones, horas extras, …).
 2. `configuracion_aprobacion_detalle` — pasos configurados.
 3. `solicitud_paso_aprobacion` — instancia real de cada solicitud.
 
@@ -69,7 +69,7 @@ Cada paso puede marcar `requiere_adjunto = TRUE`: no se puede aprobar sin al men
 |---|---|---|
 | `CFG-PERMISO-DEFAULT` | Fallback | Jefe |
 | `CFG-PERMISO-PARTICULAR` | Particular | Jefe |
-| `CFG-PERMISO-SALUD` | Salud | Jefe → Adjuntar evidencia (`SOLICITANTE`) → RRHH |
+| `CFG-PERMISO-SALUD` | Descanso médico | Adjuntar certificado/CITT (`SOLICITANTE`) → Validar validez y plazo 72h (`RRHH`, puede devolver). El jefe solo se notifica al cierre. |
 | `CFG-PERMISO-VACACIONES` | Vacaciones | Jefe → RRHH → GERENCIA |
 | `CFG-PERMISO-CAPACITACION` | Capacitación | Jefe → RRHH |
 | `CFG-PERMISO-COMISION` | Comisión | Jefe → GERENCIA |
@@ -93,10 +93,12 @@ Cada paso puede marcar `requiere_adjunto = TRUE`: no se puede aprobar sin al men
 
 **Trámites**
 
-- `tipo_permiso` (`requiere_sustento`)
+- `tipo_permiso` (`requiere_sustento`, `es_vacaciones`, `justifica_asistencia`)
 - `configuracion_aprobacion`, `configuracion_aprobacion_detalle` (`requiere_adjunto`)
 - `solicitud_permiso`, `solicitud_hora_extra`
-- `solicitud_adjunto` (evidencia / sustento)
+- `solicitud_adjunto` (metadatos de evidencia; binario en disco local o AWS S3 vía `storage_key`)
+- Diagrama de descanso médico: [`docs/diagrams/rrhh-descanso-medico.workflow.html`](diagrams/rrhh-descanso-medico.workflow.html)
+- Parámetros: `descanso_medico_plazo_horas` (72), `descanso_medico_dias_canje_citt` (20)
 
 **Planilla, contabilidad, desempeño y reclutamiento**
 
@@ -132,10 +134,10 @@ Contraseña de todos: **Andina2026**. Guía: [PRUEBAS.md](PRUEBAS.md).
 |---|---|---|---|
 | AND-001 | `jesus.mechan` | ADMIN | Gerencia |
 | AND-002 | `jesus.pantoja` | JEFE | Contabilidad |
-| AND-003 | `juan.espinoza` | EMPLEADO | Contabilidad |
+| AND-003 | `isabel.pinedo` | EMPLEADO | Contabilidad |
 | AND-004 | `carla.reyes` | RRHH | Recursos Humanos |
 
-Para dejar la base en este estado (sin solicitudes, con marcaciones hábiles desde el 2026-08-03): ejecuta `database/02_reset.sql`.
+Para dejar la base en este estado (sin solicitudes, con marcaciones hábiles desde el 2026-08-03): vuelve a ejecutar `01_schema.sql` + `02_data.sql`.
 
 ## Conexión de la API
 

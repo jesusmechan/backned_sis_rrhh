@@ -12,8 +12,8 @@ import pe.andina.rrhh.domain.model.EvaluacionDesempeno;
 import pe.andina.rrhh.domain.model.Permisos;
 import pe.andina.rrhh.application.port.out.ParametroPort;
 import pe.andina.rrhh.domain.model.enums.EstadoEvaluacion;
-import pe.andina.rrhh.application.dto.AppDtos.EvaluacionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.EvaluacionResponse;
+import pe.andina.rrhh.application.dto.EvaluacionRequest;
+import pe.andina.rrhh.application.dto.EvaluacionResponse;
 import pe.andina.rrhh.application.port.out.EvaluacionDesempenoPort;
 
 import java.math.BigDecimal;

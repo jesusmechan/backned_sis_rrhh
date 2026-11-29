@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import pe.andina.rrhh.application.dto.PageResponses;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoArchivo;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HistorialResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
+import pe.andina.rrhh.application.dto.AdjuntoArchivo;
+import pe.andina.rrhh.application.dto.AdjuntoResponse;
+import pe.andina.rrhh.application.dto.HistorialResponse;
+import pe.andina.rrhh.application.dto.PageResponse;
+import pe.andina.rrhh.application.dto.PermisoRequest;
+import pe.andina.rrhh.application.dto.PermisoResponse;
 import pe.andina.rrhh.application.port.in.AdjuntoUseCase;
 import pe.andina.rrhh.application.port.in.SolicitudUseCase;
 

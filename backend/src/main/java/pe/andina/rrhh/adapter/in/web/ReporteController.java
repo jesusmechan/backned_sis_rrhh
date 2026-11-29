@@ -16,11 +16,11 @@ import pe.andina.rrhh.domain.exception.DomainException;
 import pe.andina.rrhh.domain.model.Permisos;
 import pe.andina.rrhh.domain.model.enums.FormatoReporte;
 import pe.andina.rrhh.domain.model.enums.TipoReporte;
-import pe.andina.rrhh.application.dto.AppDtos.EmpleadoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraResponse;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.UsuarioResponse;
+import pe.andina.rrhh.application.dto.EmpleadoResponse;
+import pe.andina.rrhh.application.dto.HoraExtraResponse;
+import pe.andina.rrhh.application.dto.MarcacionResponse;
+import pe.andina.rrhh.application.dto.PermisoResponse;
+import pe.andina.rrhh.application.dto.UsuarioResponse;
 import pe.andina.rrhh.application.port.in.ReporteUseCase;
 
 import java.util.List;

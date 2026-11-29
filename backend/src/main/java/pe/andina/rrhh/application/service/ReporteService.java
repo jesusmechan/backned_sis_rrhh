@@ -18,11 +18,11 @@ import pe.andina.rrhh.domain.exception.DomainException;
 import pe.andina.rrhh.domain.model.ReporteGenerado;
 import pe.andina.rrhh.domain.model.enums.FormatoReporte;
 import pe.andina.rrhh.domain.model.enums.TipoReporte;
-import pe.andina.rrhh.application.dto.AppDtos.EmpleadoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraResponse;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.UsuarioResponse;
+import pe.andina.rrhh.application.dto.EmpleadoResponse;
+import pe.andina.rrhh.application.dto.HoraExtraResponse;
+import pe.andina.rrhh.application.dto.MarcacionResponse;
+import pe.andina.rrhh.application.dto.PermisoResponse;
+import pe.andina.rrhh.application.dto.UsuarioResponse;
 import pe.andina.rrhh.application.port.out.ExcelPort;
 import pe.andina.rrhh.application.port.out.ReporteGeneradoPort;
 
@@ -63,10 +63,10 @@ public class ReporteService implements ReporteUseCase {
     public List<EmpleadoResponse> trabajadores() { return empleadoService.listar(); }
 
     @Transactional(readOnly = true)
-    public List<PermisoResponse> permisos() { return solicitudService.listarPermisos(); }
+    public List<PermisoResponse> permisos() { return solicitudService.listarPermisosReporte(); }
 
     @Transactional(readOnly = true)
-    public List<HoraExtraResponse> horasExtras() { return solicitudService.listarHorasExtras(); }
+    public List<HoraExtraResponse> horasExtras() { return solicitudService.listarHorasExtrasReporte(); }
 
     @Transactional(readOnly = true)
     public List<MarcacionResponse> asistencia() {
@@ -111,7 +111,7 @@ public class ReporteService implements ReporteUseCase {
             case PERMISOS -> {
                 List<String[]> data = new java.util.ArrayList<>();
                 data.add(new String[]{"Id", "Empleado", "Tipo", "Inicio", "Fin", "Estado"});
-                for (PermisoResponse p : solicitudService.listarPermisos()) {
+                for (PermisoResponse p : solicitudService.listarPermisosReporte()) {
                     data.add(new String[]{String.valueOf(p.idSolicitudPermiso()), p.empleado(), p.tipoPermiso(),
                             String.valueOf(p.fechaInicio()), String.valueOf(p.fechaFin()), p.estado().name()});
                 }
@@ -120,7 +120,7 @@ public class ReporteService implements ReporteUseCase {
             case HORAS_EXTRAS -> {
                 List<String[]> data = new java.util.ArrayList<>();
                 data.add(new String[]{"Id", "Empleado", "Fecha", "Horas", "Estado"});
-                for (HoraExtraResponse h : solicitudService.listarHorasExtras()) {
+                for (HoraExtraResponse h : solicitudService.listarHorasExtrasReporte()) {
                     data.add(new String[]{String.valueOf(h.idSolicitudHoraExtra()), h.empleado(),
                             String.valueOf(h.fecha()), String.valueOf(h.cantidadHoras()), h.estado().name()});
                 }

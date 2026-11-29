@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.andina.rrhh.application.dto.PageResponses;
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaResponse;
+import pe.andina.rrhh.application.dto.PageResponse;
+import pe.andina.rrhh.application.dto.PlanillaRequest;
+import pe.andina.rrhh.application.dto.PlanillaResponse;
 import pe.andina.rrhh.application.port.in.PlanillaUseCase;
 import pe.andina.rrhh.application.dto.BoletaPdfFile;
 

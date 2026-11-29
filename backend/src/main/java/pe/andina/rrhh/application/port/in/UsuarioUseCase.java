@@ -1,9 +1,9 @@
 package pe.andina.rrhh.application.port.in;
 
 import java.util.List;
-import pe.andina.rrhh.application.dto.AppDtos.CambioPasswordRequest;
-import pe.andina.rrhh.application.dto.AppDtos.UsuarioRequest;
-import pe.andina.rrhh.application.dto.AppDtos.UsuarioResponse;
+import pe.andina.rrhh.application.dto.CambioPasswordRequest;
+import pe.andina.rrhh.application.dto.UsuarioRequest;
+import pe.andina.rrhh.application.dto.UsuarioResponse;
 import pe.andina.rrhh.domain.model.Rol;
 import pe.andina.rrhh.domain.model.Usuario;
 

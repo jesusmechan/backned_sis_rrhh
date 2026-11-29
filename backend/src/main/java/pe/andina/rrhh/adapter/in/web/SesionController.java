@@ -5,8 +5,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import pe.andina.rrhh.application.dto.AppDtos.MenuGrupoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.SesionResponse;
+import pe.andina.rrhh.application.dto.MenuGrupoResponse;
+import pe.andina.rrhh.application.dto.SesionResponse;
 import pe.andina.rrhh.application.port.in.SesionUseCase;
 
 import java.util.List;

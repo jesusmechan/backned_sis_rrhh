@@ -3,14 +3,16 @@ package pe.andina.rrhh.application.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoArchivo;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoResponse;
+import pe.andina.rrhh.application.dto.AdjuntoArchivo;
+import pe.andina.rrhh.application.dto.AdjuntoResponse;
 import pe.andina.rrhh.application.port.in.AdjuntoUseCase;
 import pe.andina.rrhh.application.port.in.AuditoriaUseCase;
 import pe.andina.rrhh.application.port.out.CurrentUserPort;
+import pe.andina.rrhh.application.port.out.ObjectStoragePort;
 import pe.andina.rrhh.application.port.out.SolicitudAdjuntoPort;
 import pe.andina.rrhh.application.port.out.SolicitudPasoAprobacionPort;
 import pe.andina.rrhh.application.port.out.SolicitudPermisoPort;
+import pe.andina.rrhh.config.StorageProperties;
 import pe.andina.rrhh.domain.exception.DomainException;
 import pe.andina.rrhh.domain.model.SolicitudAdjunto;
 import pe.andina.rrhh.domain.model.SolicitudPasoAprobacion;
@@ -21,6 +23,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class AdjuntoService implements AdjuntoUseCase {
@@ -38,6 +41,8 @@ public class AdjuntoService implements AdjuntoUseCase {
     private final SolicitudAdjuntoPort adjuntoRepository;
     private final SolicitudPermisoPort permisoRepository;
     private final SolicitudPasoAprobacionPort pasoRepository;
+    private final ObjectStoragePort objectStorage;
+    private final StorageProperties storageProperties;
     private final EmpleadoScope empleadoScope;
     private final AuditoriaUseCase auditoriaService;
     private final CurrentUserPort currentUser;
@@ -45,12 +50,16 @@ public class AdjuntoService implements AdjuntoUseCase {
     public AdjuntoService(SolicitudAdjuntoPort adjuntoRepository,
                           SolicitudPermisoPort permisoRepository,
                           SolicitudPasoAprobacionPort pasoRepository,
+                          ObjectStoragePort objectStorage,
+                          StorageProperties storageProperties,
                           EmpleadoScope empleadoScope,
                           AuditoriaUseCase auditoriaService,
                           CurrentUserPort currentUser) {
         this.adjuntoRepository = adjuntoRepository;
         this.permisoRepository = permisoRepository;
         this.pasoRepository = pasoRepository;
+        this.objectStorage = objectStorage;
+        this.storageProperties = storageProperties;
         this.empleadoScope = empleadoScope;
         this.auditoriaService = auditoriaService;
         this.currentUser = currentUser;
@@ -97,15 +106,25 @@ public class AdjuntoService implements AdjuntoUseCase {
             throw DomainException.badRequest("No se pudo leer el archivo");
         }
 
+        String storageKey = buildStorageKey(s.getIdSolicitudPermiso(), nombre);
+        objectStorage.put(storageKey, contentType, bytes);
+
         SolicitudAdjunto adj = new SolicitudAdjunto();
         adj.setSolicitudPermiso(s);
         adj.setPaso(paso);
         adj.setNombreOriginal(nombre);
         adj.setContentType(contentType);
         adj.setTamanioBytes(bytes.length);
-        adj.setContenido(bytes);
+        adj.setStorageKey(storageKey);
+        adj.setStorageProvider(objectStorage.provider());
         adj.setUsuarioCarga(currentUser.usuario());
-        adjuntoRepository.save(adj);
+        try {
+            adjuntoRepository.save(adj);
+        } catch (RuntimeException ex) {
+            // Evita objetos huérfanos si falla el INSERT
+            objectStorage.delete(storageKey);
+            throw ex;
+        }
 
         auditoriaService.registrar(currentUser.usuario(), "ADJUNTAR", "PERMISO",
                 s.getIdSolicitudPermiso(), nombre);
@@ -117,7 +136,8 @@ public class AdjuntoService implements AdjuntoUseCase {
     public AdjuntoArchivo descargarDePermiso(Integer idSolicitudPermiso, Integer idAdjunto) {
         exigirPermisoVisible(idSolicitudPermiso);
         SolicitudAdjunto adj = exigirAdjuntoDePermiso(idSolicitudPermiso, idAdjunto);
-        return new AdjuntoArchivo(adj.getNombreOriginal(), adj.getContentType(), adj.getContenido());
+        byte[] contenido = objectStorage.get(adj.getStorageKey());
+        return new AdjuntoArchivo(adj.getNombreOriginal(), adj.getContentType(), contenido);
     }
 
     @Transactional
@@ -125,9 +145,20 @@ public class AdjuntoService implements AdjuntoUseCase {
     public void eliminarDePermiso(Integer idSolicitudPermiso, Integer idAdjunto) {
         exigirPermisoEditable(idSolicitudPermiso);
         SolicitudAdjunto adj = exigirAdjuntoDePermiso(idSolicitudPermiso, idAdjunto);
+        String key = adj.getStorageKey();
         adjuntoRepository.delete(adj);
+        objectStorage.delete(key);
         auditoriaService.registrar(currentUser.usuario(), "ELIMINAR_ADJUNTO", "PERMISO",
                 idSolicitudPermiso, adj.getNombreOriginal());
+    }
+
+    private String buildStorageKey(Integer idSolicitud, String nombre) {
+        String prefix = storageProperties.getKeyPrefix();
+        if (prefix == null || prefix.isBlank()) {
+            prefix = "rrhh";
+        }
+        prefix = prefix.replaceAll("^/+|/+$", "");
+        return prefix + "/permisos/" + idSolicitud + "/" + UUID.randomUUID() + "_" + nombre;
     }
 
     private SolicitudPermiso exigirPermisoVisible(Integer id) {
@@ -148,7 +179,7 @@ public class AdjuntoService implements AdjuntoUseCase {
     private SolicitudPermiso exigirPermisoEditable(Integer id) {
         SolicitudPermiso s = permisoRepository.findById(id)
                 .orElseThrow(() -> DomainException.notFound("Solicitud no encontrada"));
-        empleadoScope.assertDuenioORrhh(s.getEmpleado().getIdEmpleado());
+        empleadoScope.assertDuenio(s.getEmpleado().getIdEmpleado());
         if (s.getEstado() != EstadoSolicitud.PENDIENTE) {
             throw DomainException.badRequest("Solo se pueden adjuntar archivos a solicitudes pendientes");
         }
@@ -193,8 +224,8 @@ public class AdjuntoService implements AdjuntoUseCase {
         if (slash >= 0) {
             nombre = nombre.substring(slash + 1);
         }
-        nombre = nombre.trim();
-        if (nombre.isEmpty() || nombre.length() > 255) {
+        nombre = nombre.trim().replaceAll("[^a-zA-Z0-9._\\-]", "_");
+        if (nombre.isEmpty() || nombre.length() > 180) {
             return "sustento.bin";
         }
         return nombre;

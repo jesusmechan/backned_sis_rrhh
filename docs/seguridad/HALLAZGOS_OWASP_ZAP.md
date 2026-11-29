@@ -4,7 +4,7 @@
 **Fecha re-escaneo (después):** 29 / 11 / 2026  
 **Objetivo:** `http://localhost:8080` (vía `host.docker.internal` desde Docker)  
 **Herramienta:** OWASP ZAP (`ghcr.io/zaproxy/zaproxy:stable`)  
-**Modo:** Baseline (Swagger UI) + API Scan (OpenAPI `/v3/api-docs` con JWT `juan.espinoza`)
+**Modo:** Baseline (Swagger UI) + API Scan (OpenAPI `/v3/api-docs` con JWT `isabel.pinedo`)
 
 | Escaneo | Reportes |
 |---------|----------|

@@ -2,12 +2,12 @@ package pe.andina.rrhh.application.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pe.andina.rrhh.application.dto.AppDtos.CesarOrganigramaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaAreaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaNodoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PromoverOrganigramaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.ReasignarOrganigramaRequest;
+import pe.andina.rrhh.application.dto.CesarOrganigramaRequest;
+import pe.andina.rrhh.application.dto.OrganigramaAreaResponse;
+import pe.andina.rrhh.application.dto.OrganigramaNodoResponse;
+import pe.andina.rrhh.application.dto.OrganigramaResponse;
+import pe.andina.rrhh.application.dto.PromoverOrganigramaRequest;
+import pe.andina.rrhh.application.dto.ReasignarOrganigramaRequest;
 import pe.andina.rrhh.application.port.in.AuditoriaUseCase;
 import pe.andina.rrhh.application.port.in.OrganigramaUseCase;
 import pe.andina.rrhh.application.port.out.AreaPort;

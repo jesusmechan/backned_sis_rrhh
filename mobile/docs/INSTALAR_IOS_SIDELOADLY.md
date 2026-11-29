@@ -91,7 +91,7 @@ Contraseña de todos: **`Andina2026`**
 
 | Usuario | Rol |
 |---------|-----|
-| `juan.espinoza` | EMPLEADO |
+| `isabel.pinedo` | EMPLEADO |
 | `jesus.pantoja` | JEFE |
 | `carla.reyes` | RRHH |
 | `jesus.mechan` | ADMIN |

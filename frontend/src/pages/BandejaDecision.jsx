@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { http } from '../api/client';
 import { Alert, Avatar, BackLink, Badge, Button, Field, Modal } from '../components/ui';
+import { SolicitudAdjuntos } from '../components/solicitud/SolicitudAdjuntos';
 import { SolicitudHistorial } from '../components/solicitud/SolicitudHistorial';
 import { useConfig } from '../auth/ConfigContext';
 import { PasosInstancia } from './flujoShared';
@@ -23,6 +24,7 @@ export function BandejaDecision() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmReject, setConfirmReject] = useState(false);
+  const [adjuntos, setAdjuntos] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +93,10 @@ export function BandejaDecision() {
       setConfirmReject(false);
       return;
     }
+    if (accion === 'aprobar' && pasoActual?.requiereAdjunto && adjuntos.length === 0) {
+      setError('Debe adjuntar el sustento antes de completar este paso.');
+      return;
+    }
     setError('');
     setOk('');
     setSaving(true);
@@ -148,6 +154,11 @@ export function BandejaDecision() {
 
       <Alert>{error}</Alert>
       <Alert ok>{ok}</Alert>
+      {detalle?.requiereCanjeCitt && (
+        <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          Descanso mayor al umbral de canje CITT. Al aprobar, RR. HH. debe tramitar el canje ante EsSalud.
+        </p>
+      )}
 
       {loading ? (
         <p className="text-sm text-muted">Cargando solicitud…</p>
@@ -176,6 +187,16 @@ export function BandejaDecision() {
               </div>
             )}
 
+            {item?.tipoSolicitud === 'PERMISO' && detalle?.idSolicitudPermiso && (
+              <SolicitudAdjuntos
+                idSolicitud={detalle.idSolicitudPermiso}
+                idPaso={deciding ? Number(idPaso) : null}
+                editable={deciding && detalle.estado === 'PENDIENTE' && (tipoActividad === 'CARGA' || Boolean(pasoActual?.requiereAdjunto))}
+                requerido={Boolean(pasoActual?.requiereAdjunto)}
+                onChange={setAdjuntos}
+              />
+            )}
+
             {deciding && (
               <div className="mt-6 border-t border-line pt-5">
                 <Field label="Comentario">
@@ -193,7 +214,10 @@ export function BandejaDecision() {
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button disabled={saving} onClick={() => decidir('aprobar')}>
+                  <Button
+                    disabled={saving || (Boolean(pasoActual?.requiereAdjunto) && adjuntos.length === 0)}
+                    onClick={() => decidir('aprobar')}
+                  >
                     {saving ? 'Guardando…' : labelAprobar}
                   </Button>
                   {esDecision && (

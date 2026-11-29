@@ -22,3 +22,16 @@ services:
         sync: false
       - key: RATE_LIMIT_API
         value: "300"
+      # Adjuntos en S3 (obligatorio en producción)
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: STORAGE_KEY_PREFIX
+        value: rrhh

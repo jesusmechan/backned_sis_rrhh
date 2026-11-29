@@ -12,8 +12,8 @@ import pe.andina.rrhh.domain.model.Marcacion;
 import pe.andina.rrhh.domain.model.Permisos;
 import pe.andina.rrhh.application.port.out.MetricsPort;
 import pe.andina.rrhh.application.port.out.ParametroPort;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionResponse;
+import pe.andina.rrhh.application.dto.MarcacionRequest;
+import pe.andina.rrhh.application.dto.MarcacionResponse;
 import pe.andina.rrhh.application.port.out.MarcacionPort;
 
 import java.time.LocalDate;
