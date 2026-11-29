@@ -2,10 +2,11 @@
 -- Instalación completa de rrhh_andina: esquema + datos iniciales.
 -- PostgreSQL 16+. Origen: Plan de Toma de Requerimientos v1.0 (Agosto 2026).
 --
+-- Equivalente a ejecutar en orden: schema.sql + data.sql (rúbrica de entrega).
 -- Install limpio (recomendado si borras la BD):
 --   1. Drop de rrhh_andina en pgAdmin (si existe)
 --   2. 00_create_database.sql   Query Tool sobre "postgres" (Auto commit)
---   3. 01_install.sql           Query Tool sobre "rrhh_andina", F5
+--   3. schema.sql + data.sql    Query Tool sobre "rrhh_andina" (o este 01_install.sql)
 --   4. 02_reset.sql             Opcional: solo para limpiar demo más adelante
 --
 -- Incluye planilla Perú, régimen laboral, configuración dinámica, adjuntos de
@@ -13,7 +14,7 @@
 -- paso de evidencia. Un solo script: no hay upgrades aparte.
 --
 -- Este archivo se puede repetir: borra el esquema public y lo recrea.
--- Contraseña de las 4 cuentas: Andina2026. Guía: docs/PRUEBAS.md / database/README.md
+-- Contraseña de las cuentas demo: Andina2026. Guía: README.md / database/README.md
 -- =============================================================================
 
 DROP SCHEMA IF EXISTS public CASCADE;
