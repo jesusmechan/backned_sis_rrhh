@@ -274,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (kDebugMode) ...[
                             const SizedBox(height: 6),
                             Text(
-                              'Usuario de prueba: juan.espinoza / Andina2026',
+                              'Usuario de prueba: isabel.pinedo / Andina2026',
                               style: TextStyle(fontSize: 12, color: muted),
                             ),
                           ],

@@ -1,8 +1,8 @@
 package pe.andina.rrhh.application.port.in;
 
 import org.springframework.web.multipart.MultipartFile;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoArchivo;
-import pe.andina.rrhh.application.dto.AppDtos.AdjuntoResponse;
+import pe.andina.rrhh.application.dto.AdjuntoArchivo;
+import pe.andina.rrhh.application.dto.AdjuntoResponse;
 
 import java.util.List;
 

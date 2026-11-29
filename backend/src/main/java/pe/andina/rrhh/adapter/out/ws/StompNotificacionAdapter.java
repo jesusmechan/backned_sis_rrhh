@@ -2,7 +2,7 @@ package pe.andina.rrhh.adapter.out.ws;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
-import pe.andina.rrhh.application.dto.AppDtos.NotificacionEvento;
+import pe.andina.rrhh.application.dto.NotificacionEvento;
 import pe.andina.rrhh.application.port.out.NotificacionPushPort;
 
 @Component

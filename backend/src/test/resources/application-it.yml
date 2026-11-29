@@ -17,6 +17,10 @@ app:
     enabled: false
   idempotency:
     enabled: false
+  storage:
+    provider: local
+    local-root: ./target/it-uploads
+    key-prefix: rrhh-it
 
 logging:
   level:

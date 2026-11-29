@@ -1,5 +1,5 @@
 -- Parche idempotente para bases ya instaladas.
--- El esquema (CREATE TABLE) está solo en database/01_install.sql.
+-- El esquema (CREATE TABLE) está en database/01_schema.sql (+ 02_data.sql).
 
 INSERT INTO horario_laboral (nombre, hora_ingreso, hora_salida, minutos_refrigerio)
 SELECT 'Jornada de prácticas', TIME '09:00', TIME '14:00', 0

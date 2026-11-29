@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.andina.rrhh.application.dto.PageResponses;
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
-import pe.andina.rrhh.application.dto.AppDtos.RolRequest;
-import pe.andina.rrhh.application.dto.AppDtos.RolResponse;
+import pe.andina.rrhh.application.dto.PageResponse;
+import pe.andina.rrhh.application.dto.RolRequest;
+import pe.andina.rrhh.application.dto.RolResponse;
 import pe.andina.rrhh.application.port.in.RolUseCase;
 
 @RestController

@@ -34,21 +34,21 @@ Los scripts del repo **no** los ejecuta Neon ni Render automáticamente; tú los
 
 | Archivo                  | ¿En Neon?            | Función                                                                                                                                                                                                                                     |
 | ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `00_create_database.sql` | **Normalmente no**   | Crea la base `rrhh_andina` conectado a `postgres` en **pgAdmin local**. Neon ya trae una base (`neondb`); no hace falta este archivo salvo que quieras otra base con ese nombre vía `CREATE DATABASE`.                                      |
-| `01_install.sql`         | **Sí — obligatorio** | Instalación **completa**: `DROP SCHEMA public CASCADE`, tipos ENUM, tablas (incl. `solicitud_adjunto`), triggers, menú, catálogos, flujos con `SOLICITANTE`/evidencia, **5 usuarios** demo. Extensión `pgcrypto`. Contraseña: `Andina2026`. |
-| `02_reset.sql`           | **Solo después**     | Limpia trámites y deja las **5 cuentas**; **no** sustituye a `01_install.sql`. Úsalo para resetear demo en la misma base.                                                                                                                   |
+| `00_create_database.sql` | **Normalmente no**   | Crea la base `rrhh_andina` conectado a `postgres` en **pgAdmin local**. Neon ya trae una base (`neondb`); no hace falta este archivo salvo que quieras otra base con ese nombre vía `CREATE DATABASE`. |
+| `01_schema.sql`          | **Sí — obligatorio** | DDL: `DROP SCHEMA public CASCADE`, tipos ENUM, tablas, triggers, vistas. Extensión `pgcrypto`. |
+| `02_data.sql`            | **Sí — obligatorio** | Semilla: menú, catálogos, flujos, **5 usuarios** demo. Contraseña: `Andina2026`. |
 
-Install limpio local: Drop BD → `00` → `01`. Guía corta: `database/README.md`.
+Install limpio local: Drop BD → `00` → `01_schema` → `02_data`. Guía corta: `database/README.md`.
 
-**Compatibilidad con el backend Spring:** al final, `01_install.sql` inserta en `script_aplicado` el código `06_configuracion_dinamica`, para que al arrancar Render **no** vuelva a aplicar duplicados de `backend/src/main/resources/db/06_configuracion_dinamica.sql`. Aun así, **debes** ejecutar `01_install.sql` en Neon **antes** del primer deploy; el `MenuSchemaInitializer` del backend **no** reemplaza la instalación completa.
+**Compatibilidad con el backend Spring:** al final, `02_data.sql` inserta en `script_aplicado` el código `06_configuracion_dinamica`, para que al arrancar Render **no** vuelva a aplicar duplicados de `backend/src/main/resources/db/06_configuracion_dinamica.sql`. Aun así, **debes** ejecutar `01_schema.sql` + `02_data.sql` en Neon **antes** del primer deploy; el `MenuSchemaInitializer` del backend **no** reemplaza la instalación completa.
 
 **PostgreSQL:** el proyecto pide **16+**; los triggers usan `EXECUTE FUNCTION` (sintaxis PG14+). Elige Postgres 16–18 al crear el proyecto Neon.
 
 **Precauciones en Neon:**
 
-- `01_install.sql` empieza destruyendo `public` en la base seleccionada; no lo ejecutes en una base compartida con otros datos.
-- El script es **grande**; si el SQL Editor corta o hace timeout, usa `psql` con la connection string de Neon o ejecuta por bloques (DDL → triggers → INSERTs).
-- El nombre `rrhh_andina` en JDBC es **opcional**; lo importante es que `DB_URL` apunte a la base donde corriste `01_install.sql` (`neondb` o `rrhh_andina`).
+- `01_schema.sql` empieza destruyendo `public` en la base seleccionada; no lo ejecutes en una base compartida con otros datos.
+- Si el SQL Editor corta o hace timeout, ejecuta primero `01_schema.sql` y luego `02_data.sql`, o usa `psql` con la connection string de Neon.
+- El nombre `rrhh_andina` en JDBC es **opcional**; lo importante es que `DB_URL` apunte a la base donde corriste los scripts (`neondb` o `rrhh_andina`).
 
 ### 1.1 Crear proyecto
 
@@ -71,17 +71,16 @@ Documentación: [Create a project](https://neon.com/docs/manage/projects).
 
 El script local `database/00_create_database.sql` está pensado para pgAdmin. En Neon puedes:
 
-- **Opción A (simple):** usar `neondb` y ejecutar solo `01_install.sql` ahí, **o**
-- **Opción B:** en **SQL Editor**, ejecutar `CREATE DATABASE rrhh_andina;`, cambiar la base activa a `rrhh_andina` y luego ejecutar `01_install.sql`.
+- **Opción A (simple):** usar `neondb` y ejecutar ahí `01_schema.sql` + `02_data.sql`, **o**
+- **Opción B:** en **SQL Editor**, ejecutar `CREATE DATABASE rrhh_andina;`, cambiar la base activa a `rrhh_andina` y luego ejecutar `01_schema.sql` + `02_data.sql`.
 
 ### 1.3 Instalar esquema y datos
 
 1. En el proyecto Neon: menú lateral **Postgres database** → **SQL Editor**.
 2. Arriba, selecciona rama `production` y base `neondb` (o `rrhh_andina`).
-3. Abre en tu repo el archivo `database/01_install.sql`, copia **todo** el contenido y pégalo en el editor.
-4. Pulsa **Run** (puede tardar 1–2 minutos).
+3. Ejecuta en orden: primero `database/01_schema.sql`, luego `database/02_data.sql` (copia/pega cada archivo y **Run**).
 
-Si el editor falla por tamaño o tiempo, divide el script en bloques o usa `psql` con la cadena de conexión de Neon (ver **Connection details** en el panel).
+Si el editor falla por tamaño o tiempo, usa `psql` con la cadena de conexión de Neon (ver **Connection details** en el panel).
 
 5. Comprueba la instalación:
    ```sql
@@ -96,7 +95,7 @@ Si el editor falla por tamaño o tiempo, divide el script en bloques o usa `psql
 | `jesus.mechan` | ADMIN |
 | `maria.vargas` | GERENCIA |
 | `jesus.pantoja` | JEFE |
-| `juan.espinoza` | EMPLEADO |
+| `isabel.pinedo` | EMPLEADO |
 | `carla.reyes` | RRHH |
 
 Recorridos: [docs/PRUEBAS.md](PRUEBAS.md) · listado en [`database/README.md`](../database/README.md).
@@ -165,11 +164,21 @@ En la misma creación (o después en **Environment** del servicio), añade:
 | `JWT_SECRET` | cadena aleatoria **≥ 32 caracteres** (no reutilices `.env.example`) |
 | `CORS_ORIGINS` | Lo completarás en el paso 4 con la URL de Pages |
 | `PUBLIC_API_URL` | `https://<nombre-servicio>.onrender.com` (sin barra final) |
+| `STORAGE_PROVIDER` | `s3` |
+| `STORAGE_BUCKET` | Nombre del bucket S3 (p. ej. `rrhh-andina-adjuntos`) |
+| `AWS_REGION` | Región del bucket (p. ej. `us-east-1`) |
+| `AWS_ACCESS_KEY_ID` | IAM con `s3:PutObject`, `GetObject`, `DeleteObject` |
+| `AWS_SECRET_ACCESS_KEY` | Secreto del access key |
 
 Opcionales (defaults en `application.yml` / Blueprint):
 
 - `RATE_LIMIT_ENABLED`, `RATE_LIMIT_API` (default **300**), `RATE_LIMIT_AUTH`
 - `IDEMPOTENCY_ENABLED`, `IDEMPOTENCY_TTL_HOURS`
+- `STORAGE_KEY_PREFIX` (default `rrhh`)
+
+**Bucket S3:** crea un bucket privado (Block Public Access ON). El API solo usa claves privadas; la descarga pasa por el backend (`GET .../adjuntos/{id}`), no por URL pública del objeto.
+
+En local el default es `STORAGE_PROVIDER=local` (`./uploads`). Tras cambiar el DDL de adjuntos, reinstala con `01_schema.sql` + `02_data.sql`.
 
 Render **no** usa el archivo `backend/.env` del repo; solo variables del panel.
 
@@ -195,7 +204,7 @@ Render **no** usa el archivo `backend/.env` del repo; solo variables del panel.
 POST https://<tu-servicio>.onrender.com/api/auth/login
 Content-Type: application/json
 
-{"nombreUsuario":"juan.espinoza","password":"Andina2026"}
+{"nombreUsuario":"isabel.pinedo","password":"Andina2026"}
 ```
 
 ---
@@ -256,7 +265,7 @@ El repo ya incluye `frontend/public/_redirects` para que React Router no devuelv
 | 1 | `GET` `/actuator/health` en Render | `status: UP` |
 | 2 | `GET` `/api/configuracion/publica` | JSON 200 |
 | 3 | Abrir Pages | Pantalla de login carga (llama al API vía `VITE_API_BASE_URL`) |
-| 4 | Login web `juan.espinoza` / `Andina2026` | Entra al menú según rol |
+| 4 | Login web `isabel.pinedo` / `Andina2026` | Entra al menú según rol |
 | 5 | Campana / notificaciones | STOMP contra el mismo host del API (Render) |
 | 6 | Refrescar una ruta interna | No 404 (gracias a `_redirects`) |
 
@@ -309,7 +318,7 @@ Sin `VITE_API_BASE_URL`, el front en local usa el proxy de Vite (`/api` → `127
 | `frontend/.env.example` | Documenta `VITE_API_BASE_URL` |
 | `frontend/src/api/baseUrl.js` | Prefijo del API en producción |
 | `frontend/public/_redirects` | SPA routing en Pages |
-| `database/01_install.sql` | Instalación Neon |
+| `database/01_schema.sql` + `02_data.sql` | Instalación Neon |
 | `docs/OBSERVABILIDAD.md` | Prometheus/Grafana (local / scrapes) |
 | `docs/DEPLOY.md` | Esta guía |
 
@@ -339,7 +348,7 @@ El Blueprint y la guía usan `/actuator/health`. Si el servicio se creó a mano 
 - Falta `VITE_API_BASE_URL` o deploy viejo sin rebuild.
 - **CORS** en Render no incluye tu `*.pages.dev`.
 
-### Neon: error al ejecutar `01_install.sql`
+### Neon: error al ejecutar `01_schema.sql` / `02_data.sql`
 
 - Archivo muy grande → `psql` o trocear el script.
 - Permisos → usa el rol owner de la base seleccionada.
@@ -364,7 +373,7 @@ El Blueprint y la guía usan `/actuator/health`. Si el servicio se creó a mano 
 
 ## Checklist final
 
-- [ ] Neon: `01_install.sql` ejecutado (`usuario` = 5)
+- [ ] Neon: `01_schema.sql` + `02_data.sql` ejecutados (`usuario` = 5)
 - [ ] Render: servicio **Live**, env completo, `/actuator/health` OK
 - [ ] Pages: build OK, `VITE_API_BASE_URL` en Production
 - [ ] Render: `CORS_ORIGINS` = URL de Pages

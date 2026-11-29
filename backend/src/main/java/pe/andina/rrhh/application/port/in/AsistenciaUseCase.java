@@ -5,8 +5,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionResponse;
+import pe.andina.rrhh.application.dto.MarcacionRequest;
+import pe.andina.rrhh.application.dto.MarcacionResponse;
 import pe.andina.rrhh.domain.model.Empleado;
 import pe.andina.rrhh.domain.model.Marcacion;
 

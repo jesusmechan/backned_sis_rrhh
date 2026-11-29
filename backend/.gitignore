@@ -19,6 +19,7 @@ replay_pid*
 # Runtime / datos locales
 data/
 logs/
+uploads/
 *.log
 
 # Test / coverage

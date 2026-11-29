@@ -111,7 +111,7 @@ Contraseña de todos: **Andina2026**. Recorrido: [PRUEBAS.md](PRUEBAS.md).
 | `jesus.mechan` | ADMIN | Jesús Mechan Gonzales (Gerente General; en la demo cierra los pasos de Gerencia) |
 | `carla.reyes` | RRHH | Carla Reyes Huamán |
 | `jesus.pantoja` | JEFE | Jesús Pantoja Pantoja |
-| `juan.espinoza` | EMPLEADO | Juan Espinoza |
+| `isabel.pinedo` | EMPLEADO | Isabel Pinedo |
 
 ## Catálogos
 
@@ -311,14 +311,14 @@ Auth: autenticado. Un empleado ve las suyas; ADMIN, RRHH, GERENCIA y JEFE ven el
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/api/permisos` | Paginado (`page`, `size`, `estado`, `q`) |
-| GET | `/api/permisos/{id}` | Detalle (`requiereSustento`, `cantidadAdjuntos`, pasos con `requiereAdjunto`) |
+| GET | `/api/permisos/{id}` | Detalle (`requiereSustento`, `justificaAsistencia`, `requiereCanjeCitt`, `cantidadAdjuntos`, pasos con `requiereAdjunto`) |
 | POST | `/api/permisos` | Crear |
 | POST | `/api/permisos/{id}/cancelar` | Cancelar |
 | GET | `/api/permisos/{id}/historial` | Historial |
-| GET | `/api/permisos/{id}/adjuntos` | Listar evidencias |
-| POST | `/api/permisos/{id}/adjuntos` | Subir evidencia (`multipart`: `archivo`, opcional `idPaso`) |
-| GET | `/api/permisos/{id}/adjuntos/{idAdjunto}` | Descargar |
-| DELETE | `/api/permisos/{id}/adjuntos/{idAdjunto}` | Eliminar (solo pendiente) |
+| GET | `/api/permisos/{id}/adjuntos` | Listar evidencias (metadatos) |
+| POST | `/api/permisos/{id}/adjuntos` | Subir evidencia (`multipart`: `archivo`, opcional `idPaso`) → guarda en disco local o **AWS S3** según `STORAGE_PROVIDER` |
+| GET | `/api/permisos/{id}/adjuntos/{idAdjunto}` | Descargar (lee del storage y stream) |
+| DELETE | `/api/permisos/{id}/adjuntos/{idAdjunto}` | Eliminar metadato + objeto en storage (solo pendiente) |
 
 ```json
 {
@@ -392,7 +392,7 @@ Evento STOMP:
     "idNotificacion": 12,
     "tipo": "BANDEJA",
     "titulo": "Tiene un paso por aprobar",
-    "mensaje": "Juan Espinoza registró Permiso por salud. Le corresponde el paso «Jefe inmediato».",
+    "mensaje": "Isabel Pinedo registró Descanso médico. Le corresponde el paso «Adjuntar certificado médico / CITT».",
     "ruta": "/bandeja/41",
     "tipoSolicitud": "PERMISO",
     "idSolicitud": 8,
@@ -445,38 +445,33 @@ Cada paso admite `requiereAdjunto: true` para exigir al menos un archivo antes d
 ```json
 {
   "codigo": "CFG-PERMISO-SALUD",
-  "nombre": "Permiso por salud",
+  "nombre": "Descanso médico",
   "tipoOrigen": "PERMISO",
   "idTipoPermiso": 2,
-  "descripcion": "Jefe, evidencia del solicitante y RR. HH.",
+  "descripcion": "Solicitante adjunta certificado/CITT; RR. HH. valida plazo 72h y cierra. El jefe solo es notificado.",
   "activo": true,
   "pasos": [
     {
       "numeroPaso": 1,
-      "nombrePaso": "Jefe inmediato",
-      "tipoAprobador": "JEFE_INMEDIATO",
-      "idRol": null,
-      "idUsuario": null,
-      "esObligatorio": true,
-      "requiereAdjunto": false
-    },
-    {
-      "numeroPaso": 2,
-      "nombrePaso": "Adjuntar evidencia médica",
+      "nombrePaso": "Adjuntar certificado médico / CITT",
       "tipoAprobador": "SOLICITANTE",
       "idRol": null,
       "idUsuario": null,
       "esObligatorio": true,
-      "requiereAdjunto": true
+      "requiereAdjunto": true,
+      "tipoActividad": "CARGA"
     },
     {
-      "numeroPaso": 3,
-      "nombrePaso": "Validación de RR. HH.",
+      "numeroPaso": 2,
+      "nombrePaso": "Verificar validez y plazo (72h)",
       "tipoAprobador": "ROL",
       "idRol": 2,
       "idUsuario": null,
       "esObligatorio": true,
-      "requiereAdjunto": false
+      "requiereAdjunto": false,
+      "tipoActividad": "DECISION",
+      "accionNoConforme": "DEVOLVER",
+      "numeroPasoDevolver": 1
     }
   ]
 }

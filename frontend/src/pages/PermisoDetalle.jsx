@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { BackLink } from '../components/ui';
+import { SolicitudAdjuntos } from '../components/solicitud/SolicitudAdjuntos';
 import { SolicitudAcciones, SolicitudVista } from '../components/solicitud/SolicitudVista';
 import { useSolicitudDetalle } from '../lib/useSolicitudDetalle';
 import { hhmm } from '../lib/format';
@@ -8,6 +9,9 @@ export function PermisoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { detalle, historial, loading, error, ok, saving, cancelar } = useSolicitudDetalle('/api/permisos', id);
+  const pasoCarga = (detalle?.pasos || []).find(
+    (p) => p.estado === 'EN_CURSO' && (p.tipoActividad === 'CARGA' || p.requiereAdjunto)
+  );
 
   return (
     <div>
@@ -45,6 +49,12 @@ export function PermisoDetalle() {
         />
       </div>
 
+      {detalle?.requiereCanjeCitt && (
+        <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          El descanso supera el umbral de canje CITT ante EsSalud. RR. HH. debe tramitar el canje del certificado particular.
+        </p>
+      )}
+
       <SolicitudVista
         detalle={detalle}
         historial={historial}
@@ -53,6 +63,14 @@ export function PermisoDetalle() {
         loading={loading}
         error={error}
         ok={ok}
+        extra={detalle?.idSolicitudPermiso ? (
+          <SolicitudAdjuntos
+            idSolicitud={detalle.idSolicitudPermiso}
+            idPaso={pasoCarga?.idPasoSolicitud || null}
+            editable={detalle.estado === 'PENDIENTE'}
+            requerido={Boolean(pasoCarga?.requiereAdjunto)}
+          />
+        ) : null}
       />
     </div>
   );

@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 public abstract class AbstractIntegrationIT {
 
-    protected static final String DEMO_USER = "juan.espinoza";
+    protected static final String DEMO_USER = "isabel.pinedo";
     protected static final String DEMO_PASSWORD = "Andina2026";
 
     @Autowired

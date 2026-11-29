@@ -3,8 +3,6 @@ package pe.andina.rrhh.application.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import pe.andina.rrhh.application.dto.AppDtos.SesionResponse;
-
 public final class AuthDtos {
     private AuthDtos() {}
 

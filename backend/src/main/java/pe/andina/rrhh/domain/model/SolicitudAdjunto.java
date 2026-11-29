@@ -1,6 +1,5 @@
 package pe.andina.rrhh.domain.model;
 
-import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,8 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.OffsetDateTime;
 
@@ -45,10 +42,13 @@ public class SolicitudAdjunto {
     @Column(name = "tamanio_bytes", nullable = false)
     private Integer tamanioBytes;
 
-    @Basic(fetch = FetchType.LAZY)
-    @JdbcTypeCode(SqlTypes.BINARY)
-    @Column(name = "contenido", nullable = false)
-    private byte[] contenido;
+    /** Clave del objeto en el almacenamiento (S3 o disco local). */
+    @Column(name = "storage_key", nullable = false, length = 512)
+    private String storageKey;
+
+    /** Proveedor al momento de la carga: local | s3 */
+    @Column(name = "storage_provider", nullable = false, length = 20)
+    private String storageProvider;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_usuario_carga", nullable = false)
@@ -71,8 +71,10 @@ public class SolicitudAdjunto {
     public void setContentType(String contentType) { this.contentType = contentType; }
     public Integer getTamanioBytes() { return tamanioBytes; }
     public void setTamanioBytes(Integer tamanioBytes) { this.tamanioBytes = tamanioBytes; }
-    public byte[] getContenido() { return contenido; }
-    public void setContenido(byte[] contenido) { this.contenido = contenido; }
+    public String getStorageKey() { return storageKey; }
+    public void setStorageKey(String storageKey) { this.storageKey = storageKey; }
+    public String getStorageProvider() { return storageProvider; }
+    public void setStorageProvider(String storageProvider) { this.storageProvider = storageProvider; }
     public Usuario getUsuarioCarga() { return usuarioCarga; }
     public void setUsuarioCarga(Usuario usuarioCarga) { this.usuarioCarga = usuarioCarga; }
     public OffsetDateTime getFechaCarga() { return fechaCarga; }

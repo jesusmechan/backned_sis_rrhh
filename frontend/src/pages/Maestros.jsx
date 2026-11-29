@@ -52,7 +52,7 @@ function vacio(tab, ctx) {
     case 'areas':
     case 'cargos': return { nombre: '', descripcion: '', activo: true };
     case 'horarios': return { nombre: '', horaIngreso: '', horaSalida: '', minutosRefrigerio: String(ctx.num('horario_refrigerio_defecto', 0)), activo: true };
-    case 'tipos': return { codigo: '', nombre: '', requiereSustento: false, esVacaciones: false, activo: true };
+    case 'tipos': return { codigo: '', nombre: '', requiereSustento: false, esVacaciones: false, justificaAsistencia: false, activo: true };
     case 'parametros': return { clave: '', valor: '', descripcion: '', ambito: 'SESION' };
     case 'cuentas': return { codigo: '', nombre: '', uso: ctx.porDefecto('USO_CUENTA'), naturaleza: ctx.porDefecto('NATURALEZA_CUENTA'), activo: true };
     case 'catalogos': return { tipo: ctx.tipoCatalogo, codigo: '', nombre: '', tono: '', orden: '0', porDefecto: false, regla: '', mensajeRegla: '', activo: true };
@@ -98,6 +98,7 @@ function fromRow(tab, row) {
       nombre: row.nombre || '',
       requiereSustento: row.requiereSustento === true,
       esVacaciones: row.esVacaciones === true,
+      justificaAsistencia: row.justificaAsistencia === true,
       activo: row.activo !== false
     };
     case 'parametros': return { clave: row.clave || '', valor: row.valor || '', descripcion: row.descripcion || '', ambito: row.ambito || 'SESION' };
@@ -142,6 +143,7 @@ function payload(tab, form) {
       nombre: form.nombre.trim(),
       requiereSustento: form.requiereSustento === true,
       esVacaciones: form.esVacaciones === true,
+      justificaAsistencia: form.esVacaciones === true || form.justificaAsistencia === true,
       activo
     };
     case 'parametros': return { clave: form.clave, valor: form.valor.trim(), descripcion: form.descripcion || null, ambito: form.ambito || null };
@@ -177,10 +179,10 @@ function EstadoSelect({ form, set, disabled }) {
   );
 }
 
-function SiNo({ label: etiqueta, value, onChange, si = 'Sí', no = 'No', hint }) {
+function SiNo({ label: etiqueta, value, onChange, si = 'Sí', no = 'No', hint, disabled }) {
   return (
     <Field label={etiqueta} hint={hint}>
-      <select value={value ? '1' : '0'} onChange={(e) => onChange(e.target.value === '1')}>
+      <select value={value ? '1' : '0'} onChange={(e) => onChange(e.target.value === '1')} disabled={disabled}>
         <option value="0">{no}</option>
         <option value="1">{si}</option>
       </select>
@@ -295,7 +297,7 @@ export function Maestros() {
   function detalle(r) {
     switch (tab) {
       case 'horarios': return `${fmtTime(r.horaIngreso)} – ${fmtTime(r.horaSalida)} · refrigerio ${r.minutosRefrigerio ?? 0} min`;
-      case 'tipos': return `${r.codigo} · ${r.requiereSustento ? 'Sustento obligatorio' : 'Sustento opcional'}${r.esVacaciones ? ' · Descuenta vacaciones' : ''}`;
+      case 'tipos': return `${r.codigo} · ${r.requiereSustento ? 'Sustento obligatorio' : 'Sustento opcional'}${r.esVacaciones ? ' · Descuenta vacaciones' : ''}${r.justificaAsistencia && !r.esVacaciones ? ' · Justifica asistencia' : ''}`;
       case 'parametros': return `Valor: ${r.valor} · ${AMBITOS.find((a) => a.id === r.ambito)?.corto || r.ambito || ''}`;
       case 'cuentas': return `${r.codigo} · ${etiqueta('USO_CUENTA', r.uso)} · ${etiqueta('NATURALEZA_CUENTA', r.naturaleza)}`;
       case 'catalogos': return `${r.tipoNombre} · ${r.codigo}${r.porDefecto ? ' · por defecto' : ''}`;
@@ -464,6 +466,13 @@ export function Maestros() {
                 </Field>
                 <SiNo label="Sustento" value={form.requiereSustento} onChange={(v) => set('requiereSustento', v)} si="Obligatorio" no="Opcional" />
                 <SiNo label="Descuenta vacaciones" value={form.esVacaciones} onChange={(v) => set('esVacaciones', v)} hint="Valida y descuenta el saldo vacacional" />
+                <SiNo
+                  label="Justifica asistencia"
+                  value={form.esVacaciones || form.justificaAsistencia}
+                  onChange={(v) => set('justificaAsistencia', v)}
+                  hint="Días aprobados no generan descuento en planilla"
+                  disabled={form.esVacaciones}
+                />
                 <EstadoSelect form={form} set={set} disabled={form.esVacaciones} />
               </>
             )}

@@ -1,17 +1,17 @@
 package pe.andina.rrhh.application.port.in;
 
 import java.util.List;
-import pe.andina.rrhh.application.dto.AppDtos.AfpRequest;
-import pe.andina.rrhh.application.dto.AppDtos.AfpResponse;
-import pe.andina.rrhh.application.dto.AppDtos.CatalogoTipoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.CatalogoValorRequest;
-import pe.andina.rrhh.application.dto.AppDtos.CatalogoValorResponse;
-import pe.andina.rrhh.application.dto.AppDtos.RegimenLaboralRequest;
-import pe.andina.rrhh.application.dto.AppDtos.RegimenLaboralResponse;
-import pe.andina.rrhh.application.dto.AppDtos.TramoQuintaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.TramoQuintaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.VigenciaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.VigenciaResponse;
+import pe.andina.rrhh.application.dto.AfpRequest;
+import pe.andina.rrhh.application.dto.AfpResponse;
+import pe.andina.rrhh.application.dto.CatalogoTipoResponse;
+import pe.andina.rrhh.application.dto.CatalogoValorRequest;
+import pe.andina.rrhh.application.dto.CatalogoValorResponse;
+import pe.andina.rrhh.application.dto.RegimenLaboralRequest;
+import pe.andina.rrhh.application.dto.RegimenLaboralResponse;
+import pe.andina.rrhh.application.dto.TramoQuintaRequest;
+import pe.andina.rrhh.application.dto.TramoQuintaResponse;
+import pe.andina.rrhh.application.dto.VigenciaRequest;
+import pe.andina.rrhh.application.dto.VigenciaResponse;
 
 /** Mantenedores de catálogos y tablas de reglas de planilla. */
 public interface ReglasMaestroUseCase {

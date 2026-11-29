@@ -65,7 +65,7 @@ class LoginRequestValidationTest {
     @DisplayName("Contraseña en blanco es inválida")
     void passwordVacia() {
         Set<ConstraintViolation<LoginRequest>> violations =
-                validator.validate(new LoginRequest("juan.espinoza", "   "));
+                validator.validate(new LoginRequest("isabel.pinedo", "   "));
 
         assertFalse(violations.isEmpty());
     }

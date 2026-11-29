@@ -59,10 +59,9 @@ Verifica en una ventana de **incógnito** que el repositorio sea **público** an
 
 1. En pgAdmin, Query Tool sobre **`postgres`** (Auto commit activo) → ejecutar `database/00_create_database.sql`.
 2. Query Tool sobre **`rrhh_andina`** → ejecutar en orden:
-   - `database/schema.sql`
-   - `database/data.sql`  
-   Alternativa de un solo archivo: `database/01_install.sql` (equivale a schema + data).
-3. Opcional para resetear demo: `database/02_reset.sql`.
+   - `database/01_schema.sql`
+   - `database/02_data.sql`
+3. Para reinstalar la demo sin borrar la BD: vuelve a ejecutar `01_schema.sql` + `02_data.sql`.
 
 Detalle: [`database/README.md`](database/README.md).
 
@@ -126,7 +125,7 @@ Contraseña común de demo: **`Andina2026`**
 | `maria.vargas` | GERENCIA | Visión gerencial / aprobación |
 | `carla.reyes` | RRHH | Planilla, personal, reportes |
 | `jesus.pantoja` | JEFE | Bandeja de aprobación de área |
-| `juan.espinoza` | EMPLEADO | Solicitudes, marcación, boletas |
+| `isabel.pinedo` | EMPLEADO | Solicitudes, marcación, boletas |
 
 Login API: `POST /api/auth/login`
 
@@ -218,11 +217,9 @@ backned_sis_rrhh/
 │   ├── Dockerfile
 │   └── .env.example
 ├── database/
-│   ├── 00_create_database.sql
-│   ├── schema.sql
-│   ├── data.sql
-│   ├── 01_install.sql         # atajo = schema + data
-│   └── 02_reset.sql
+│   ├── 00_create_database.sql # crea rrhh_andina
+│   ├── 01_schema.sql          # DDL
+│   └── 02_data.sql            # semilla demo
 ├── docs/                      # informe, diagramas, seguridad, planes
 ├── frontend/                  # React + Vite (opcional para demo web)
 ├── mobile/                    # Flutter (opcional)

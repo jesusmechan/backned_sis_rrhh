@@ -10,16 +10,16 @@ import pe.andina.rrhh.domain.model.SolicitudHoraExtra;
 import pe.andina.rrhh.domain.model.SolicitudPasoAprobacion;
 import pe.andina.rrhh.domain.model.SolicitudPermiso;
 import pe.andina.rrhh.domain.model.Usuario;
-import pe.andina.rrhh.application.dto.AppDtos.AuditoriaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.EmpleadoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.FlujoPasoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.FlujoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HistorialResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraResponse;
-import pe.andina.rrhh.application.dto.AppDtos.MarcacionResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PasoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.UsuarioResponse;
+import pe.andina.rrhh.application.dto.AuditoriaResponse;
+import pe.andina.rrhh.application.dto.EmpleadoResponse;
+import pe.andina.rrhh.application.dto.FlujoPasoRequest;
+import pe.andina.rrhh.application.dto.FlujoResponse;
+import pe.andina.rrhh.application.dto.HistorialResponse;
+import pe.andina.rrhh.application.dto.HoraExtraResponse;
+import pe.andina.rrhh.application.dto.MarcacionResponse;
+import pe.andina.rrhh.application.dto.PasoResponse;
+import pe.andina.rrhh.application.dto.PermisoResponse;
+import pe.andina.rrhh.application.dto.UsuarioResponse;
 
 import java.util.List;
 
@@ -66,12 +66,20 @@ public final class DtoMapper {
         );
     }
 
-    public static PermisoResponse permiso(SolicitudPermiso s, List<SolicitudPasoAprobacion> pasos, int cantidadAdjuntos) {
+    public static PermisoResponse permiso(SolicitudPermiso s, List<SolicitudPasoAprobacion> pasos,
+                                          int cantidadAdjuntos, int diasUmbralCanjeCitt) {
+        long dias = s.getFechaFin().toEpochDay() - s.getFechaInicio().toEpochDay() + 1;
+        boolean esDescansoMedico = s.getTipoPermiso() != null
+                && "SALUD".equalsIgnoreCase(s.getTipoPermiso().getCodigo());
+        boolean requiereCanjeCitt = esDescansoMedico && dias > diasUmbralCanjeCitt;
         return new PermisoResponse(
                 s.getIdSolicitudPermiso(),
                 s.getEmpleado().getIdEmpleado(), s.getEmpleado().nombreCompleto(),
                 s.getTipoPermiso().getIdTipoPermiso(), s.getTipoPermiso().getNombre(),
+                s.getTipoPermiso().getCodigo(),
                 Boolean.TRUE.equals(s.getTipoPermiso().getRequiereSustento()),
+                Boolean.TRUE.equals(s.getTipoPermiso().getJustificaAsistencia()),
+                requiereCanjeCitt,
                 s.getConfiguracion() != null ? s.getConfiguracion().getNombre() : null,
                 s.getFechaInicio(), s.getFechaFin(), s.getHoraInicio(), s.getHoraFin(),
                 s.getMotivo(), s.getEstado(), s.getFechaCreacion(),

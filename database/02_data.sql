@@ -1,13 +1,11 @@
 -- =============================================================================
--- data.sql — Datos de prueba / semilla de rrhh_andina
--- PostgreSQL 16+. Requiere haber ejecutado schema.sql primero.
+-- 02 — Datos de prueba / semilla de rrhh_andina
+-- PostgreSQL 16+. Requiere haber ejecutado 01_schema.sql primero.
 -- Contraseña de cuentas demo: Andina2026
 -- =============================================================================
 
+-- Datos iniciales (catálogos, menú, cuentas demo, flujos)
 
--- =============================================================================
--- Datos iniciales (catálogos, menú, 4 cuentas, flujos)
--- =============================================================================
 
 INSERT INTO area (nombre, descripcion) VALUES
     ('Gerencia', 'Dirección general de la consultora'),
@@ -37,13 +35,13 @@ INSERT INTO horario_laboral (nombre, hora_ingreso, hora_salida, minutos_refriger
     ('Jornada gerencial', '09:00', '18:30', 60),
     ('Jornada de prácticas', '09:00', '14:00', 0);
 
-INSERT INTO tipo_permiso (codigo, nombre, requiere_sustento, es_vacaciones) VALUES
-    ('PARTICULAR', 'Permiso particular', FALSE, FALSE),
-    ('SALUD', 'Permiso por salud', TRUE, FALSE),
-    ('COMISION', 'Comisión de servicios', FALSE, FALSE),
-    ('CAPACITACION', 'Capacitación', FALSE, FALSE),
-    ('DUELO', 'Permiso por duelo', TRUE, FALSE),
-    ('VACACIONES', 'Vacaciones', FALSE, TRUE);
+INSERT INTO tipo_permiso (codigo, nombre, requiere_sustento, es_vacaciones, justifica_asistencia) VALUES
+    ('PARTICULAR', 'Permiso particular', FALSE, FALSE, FALSE),
+    ('SALUD', 'Descanso médico', TRUE, FALSE, TRUE),
+    ('COMISION', 'Comisión de servicios', FALSE, FALSE, FALSE),
+    ('CAPACITACION', 'Capacitación', FALSE, FALSE, FALSE),
+    ('DUELO', 'Permiso por duelo', TRUE, FALSE, FALSE),
+    ('VACACIONES', 'Vacaciones', FALSE, TRUE, TRUE);
 
 INSERT INTO parametro_sistema (clave, valor, descripcion, ambito) VALUES
     -- Empresa, marca y formato regional (visibles en el login)
@@ -111,7 +109,10 @@ INSERT INTO parametro_sistema (clave, valor, descripcion, ambito) VALUES
     ('horario_refrigerio_defecto', '60', 'Minutos de refrigerio sugeridos para un horario nuevo', 'SESION'),
     ('horario_refrigerio_max', '180', 'Máximo de minutos de refrigerio en un horario', 'SESION'),
     ('asistencia_dias_historial', '15', 'Días de historial de asistencia cuando no se indica rango', 'SESION'),
-    ('notificaciones_limite', '40', 'Notificaciones que se muestran por usuario', 'SESION');
+    ('notificaciones_limite', '40', 'Notificaciones que se muestran por usuario', 'SESION'),
+    -- Descanso médico (BPMN: plazo 72h desde reincorporación; canje CITT > 20 días)
+    ('descanso_medico_plazo_horas', '72', 'Horas desde la reincorporación (día siguiente a fecha_fin) para registrar el sustento', 'SESION'),
+    ('descanso_medico_dias_canje_citt', '20', 'Días de descanso a partir de los cuales aplica canje de certificado particular por CITT ante EsSalud', 'SESION');
 
 INSERT INTO parametro_vigencia (clave, valor, vigente_desde, descripcion) VALUES
     ('rmv', '1130', DATE '2025-01-01', 'RMV (DS 006-2024-TR)'),
@@ -440,7 +441,7 @@ WHERE m.codigo IN ('INICIO', 'BANDEJA', 'PERMISOS', 'HORAS_EXTRAS', 'MARCAR', 'A
 -- Organigrama demo:
 -- Mechan (Gerente General)
 --   └─ Vargas (Subgerente General)
---         ├─ Pantoja (Jefe Contabilidad) → Espinoza (colaborador)
+--         ├─ Pantoja (Jefe Contabilidad) → Pinedo (colaboradora)
 --         └─ Reyes (Jefe RR. HH.)
 INSERT INTO empleado (
     codigo_empleado, tipo_documento, numero_documento,
@@ -489,8 +490,8 @@ INSERT INTO empleado (
     correo_institucional, telefono, direccion, fecha_ingreso,
     id_area, id_cargo, id_horario, tipo_contrato, estado, id_jefe_inmediato
 ) VALUES
-    ('AND-003', 'DNI', '70345678', 'Juan', 'Espinoza', '', '1998-05-04', 'M',
-     'juan.espinoza@andina.pe', '999111003', 'Av. Universitaria 880, Los Olivos', '2025-06-02',
+    ('AND-003', 'DNI', '70678901', 'Isabel', 'Pinedo', 'Rojas', '1997-08-22', 'F',
+     'isabel.pinedo@andina.pe', '999111003', 'Av. Universitaria 880, Los Olivos', '2025-06-02',
      (SELECT id_area FROM area WHERE nombre = 'Contabilidad'),
      (SELECT id_cargo FROM cargo WHERE nombre = 'Asistente Contable'),
      (SELECT id_horario FROM horario_laboral WHERE nombre = 'Jornada administrativa'),
@@ -517,7 +518,7 @@ SELECT e.id_empleado, r.id_rol, v.nombre_usuario, e.correo_institucional,
 FROM (VALUES
     ('AND-001', 'jesus.mechan',  'ADMIN'),
     ('AND-002', 'jesus.pantoja', 'JEFE'),
-    ('AND-003', 'juan.espinoza', 'EMPLEADO'),
+    ('AND-003', 'isabel.pinedo', 'EMPLEADO'),
     ('AND-004', 'carla.reyes',   'RRHH'),
     ('AND-005', 'maria.vargas',  'GERENCIA')
 ) AS v(codigo_empleado, nombre_usuario, codigo_rol)
@@ -563,9 +564,9 @@ INSERT INTO configuracion_aprobacion (codigo, nombre, tipo_origen, id_tipo_permi
     ('CFG-PERMISO-PARTICULAR', 'Permiso particular', 'PERMISO',
      (SELECT id_tipo_permiso FROM tipo_permiso WHERE codigo = 'PARTICULAR'),
      'Solo jefe inmediato.'),
-    ('CFG-PERMISO-SALUD', 'Permiso por salud', 'PERMISO',
+    ('CFG-PERMISO-SALUD', 'Descanso médico', 'PERMISO',
      (SELECT id_tipo_permiso FROM tipo_permiso WHERE codigo = 'SALUD'),
-     'Solicitante carga evidencia; el jefe puede devolver; RR. HH. cierra.'),
+     'Solicitante adjunta certificado/CITT; RR. HH. valida plazo 72h y cierra. El jefe solo es notificado.'),
     ('CFG-PERMISO-VACACIONES', 'Vacaciones', 'PERMISO',
      (SELECT id_tipo_permiso FROM tipo_permiso WHERE codigo = 'VACACIONES'),
      'Jefe inmediato, RR. HH. y Gerencia.'),
@@ -591,9 +592,8 @@ SELECT c.id_configuracion, v.numero_paso, v.nombre_paso, v.tipo_aprobador::tipo_
 FROM (VALUES
     ('CFG-PERMISO-DEFAULT', 1, 'Jefe inmediato', 'JEFE_INMEDIATO', NULL, NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
     ('CFG-PERMISO-PARTICULAR', 1, 'Jefe inmediato', 'JEFE_INMEDIATO', NULL, NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
-    ('CFG-PERMISO-SALUD', 1, 'Adjuntar evidencia médica', 'SOLICITANTE', NULL, NULL, TRUE, TRUE, 'CARGA', NULL, NULL),
-    ('CFG-PERMISO-SALUD', 2, 'Revisar evidencias', 'JEFE_INMEDIATO', NULL, NULL, TRUE, FALSE, 'DECISION', 'DEVOLVER', 1),
-    ('CFG-PERMISO-SALUD', 3, 'Validación de RR. HH.', 'ROL', 'RRHH', NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
+    ('CFG-PERMISO-SALUD', 1, 'Adjuntar certificado médico / CITT', 'SOLICITANTE', NULL, NULL, TRUE, TRUE, 'CARGA', NULL, NULL),
+    ('CFG-PERMISO-SALUD', 2, 'Verificar validez y plazo (72h)', 'ROL', 'RRHH', NULL, TRUE, FALSE, 'DECISION', 'DEVOLVER', 1),
     ('CFG-PERMISO-VACACIONES', 1, 'Jefe inmediato', 'JEFE_INMEDIATO', NULL, NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
     ('CFG-PERMISO-VACACIONES', 2, 'Validación de RR. HH.', 'ROL', 'RRHH', NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
     ('CFG-PERMISO-VACACIONES', 3, 'Autorización de Gerencia', 'ROL', 'GERENCIA', NULL, TRUE, FALSE, 'DECISION', 'CERRAR', NULL),
@@ -655,7 +655,7 @@ INSERT INTO script_aplicado (codigo) VALUES ('06_configuracion_dinamica');
 INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, detalle)
 SELECT id_usuario, 'INICIALIZAR_BD', 'SISTEMA', NULL,
        jsonb_build_object(
-           'origen', '01_install.sql',
+           'origen', '02_data.sql',
            'empresa', 'Consultora Contable Andina S.A.C.',
            'colaboradores', 3
        )

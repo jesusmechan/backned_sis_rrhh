@@ -1,7 +1,7 @@
 package pe.andina.rrhh.application.port.in;
 
-import pe.andina.rrhh.application.dto.AppDtos.ContadorNotificaciones;
-import pe.andina.rrhh.application.dto.AppDtos.NotificacionResponse;
+import pe.andina.rrhh.application.dto.ContadorNotificaciones;
+import pe.andina.rrhh.application.dto.NotificacionResponse;
 import pe.andina.rrhh.domain.model.SolicitudPasoAprobacion;
 
 import java.util.List;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Alert, Avatar, Badge, Button } from '../ui';
+import { useAuth } from '../../auth/AuthContext';
 import { useConfig } from '../../auth/ConfigContext';
 import { fmtDate, fmtDateTime, fmtRelative, fmtTime } from '../../lib/format';
 import { SolicitudHistorial } from './SolicitudHistorial';
@@ -234,10 +235,14 @@ export function SolicitudVista({
 }
 
 export function SolicitudAcciones({ detalle, saving, onCancel, onDuplicar }) {
+  const { usuario } = useAuth();
   if (!detalle) return null;
+  // Solo el dueño puede cancelar; jefes/RR. HH. actúan desde Bandeja.
+  const esDuenio = Boolean(usuario?.idEmpleado)
+    && Number(detalle.idEmpleado) === Number(usuario.idEmpleado);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {detalle.estado === 'PENDIENTE' && (
+      {detalle.estado === 'PENDIENTE' && esDuenio && (
         <Button variant="danger" disabled={saving} onClick={onCancel}>
           {saving ? 'Cancelando…' : 'Cancelar solicitud'}
         </Button>
