@@ -90,8 +90,33 @@ mobile/android/.gradle/
 mobile/android/**/.cxx/
 mobile/android/captures/
 
-# Misc
+# Backups de BD (no versionar dumps)
+database/backups/
+*.dump
+
+# Logs del backend
+backend/logs/
+
+# Reportes ZAP generados (se versiona el resumen en docs/seguridad/)
+security/zap/reports/*.md
+
+# Temporales / locks de Word y PowerPoint
+~$*
+**/~$*
+**/~$*.docx
+**/~$*.pptx
 *.tmp
+~WRL*.tmp
+docs/**/*.pptx
+docs/**/*Presentacion*.pptx
+docs/**/*Presentación*.pptx
+
+# Workspace / tooling root innecesario (solo raíz del monorepo)
+*.code-workspace
+/package.json
+/package-lock.json
+
+# Misc
 *.temp
 *.bak
 *.orig

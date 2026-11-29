@@ -2,6 +2,7 @@ package pe.andina.rrhh.application.service;
 import pe.andina.rrhh.application.port.in.AuditoriaUseCase;
 import pe.andina.rrhh.application.port.in.SesionUseCase;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,19 +57,25 @@ public class AuthService implements AuthUseCase {
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByNombreUsuario(request.nombreUsuario())
+        // Normaliza con Commons Lang3: evita espacios accidentales en el usuario
+        String nombreUsuario = StringUtils.trimToEmpty(request.nombreUsuario());
+        if (StringUtils.isBlank(nombreUsuario) || StringUtils.isBlank(request.password())) {
+            metrics.login("failure", "blank_credentials");
+            throw DomainException.unauthorized("Usuario o contraseña incorrectos");
+        }
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
                 .orElseThrow(() -> {
-                    log.warn("Login rechazado usuario={}", request.nombreUsuario());
+                    log.warn("Login rechazado usuario={}", nombreUsuario);
                     metrics.login("failure", "unknown_user");
                     return DomainException.unauthorized("Usuario o contraseña incorrectos");
                 });
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
-            log.warn("Login rechazado usuario inactivo={}", request.nombreUsuario());
+            log.warn("Login rechazado usuario inactivo={}", nombreUsuario);
             metrics.login("failure", "inactive");
             throw DomainException.unauthorized("El usuario está inactivo");
         }
         if (!passwordMatches(request.password(), usuario.getPasswordHash())) {
-            log.warn("Login rechazado usuario={}", request.nombreUsuario());
+            log.warn("Login rechazado usuario={}", nombreUsuario);
             metrics.login("failure", "bad_credentials");
             throw DomainException.unauthorized("Usuario o contraseña incorrectos");
         }
