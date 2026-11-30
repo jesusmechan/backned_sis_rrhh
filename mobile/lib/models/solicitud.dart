@@ -18,6 +18,8 @@ class PasoAprobacion {
     this.usuarioDecision,
     this.fechaDecision,
     this.comentario,
+    this.requiereAdjunto = false,
+    this.tipoActividad = 'DECISION',
   });
 
   final int idPasoSolicitud;
@@ -29,6 +31,10 @@ class PasoAprobacion {
   final String? usuarioDecision;
   final DateTime? fechaDecision;
   final String? comentario;
+  final bool requiereAdjunto;
+  final String tipoActividad;
+
+  bool get esCarga => tipoActividad.toUpperCase() == 'CARGA';
 
   factory PasoAprobacion.fromJson(Map<String, dynamic> json) => PasoAprobacion(
         idPasoSolicitud: json['idPasoSolicitud'] as int,
@@ -40,6 +46,8 @@ class PasoAprobacion {
         usuarioDecision: json['usuarioDecision'] as String?,
         fechaDecision: _fecha(json['fechaDecision']),
         comentario: json['comentario'] as String?,
+        requiereAdjunto: json['requiereAdjunto'] as bool? ?? false,
+        tipoActividad: json['tipoActividad']?.toString() ?? 'DECISION',
       );
 
   static List<PasoAprobacion> listFrom(Object? raw) => (raw as List<dynamic>? ?? [])

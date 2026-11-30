@@ -6,6 +6,7 @@ import '../models/solicitud.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/solicitud_adjuntos.dart';
 
 /// Detalle de un permiso o de una hora extra: datos, circuito, historial y cancelación.
 class SolicitudDetalleScreen extends StatefulWidget {
@@ -149,6 +150,15 @@ class _SolicitudDetalleScreenState extends State<SolicitudDetalleScreen> {
                           title: 'Circuito de aprobación',
                           child: CircuitoAprobacion(_permiso?.pasos ?? _horaExtra!.pasos),
                         ),
+                        if (widget.esPermiso) ...[
+                          const SizedBox(height: 12),
+                          SolicitudAdjuntosPanel(
+                            idSolicitud: widget.id,
+                            editable: _estado.toUpperCase() == 'PENDIENTE',
+                            requerido: (_permiso?.pasos ?? const [])
+                                .any((p) => p.requiereAdjunto || p.esCarga),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         SectionCard(title: 'Historial', child: HistorialLista(_historial)),
                         if (_estado.toUpperCase() == 'PENDIENTE') ...[

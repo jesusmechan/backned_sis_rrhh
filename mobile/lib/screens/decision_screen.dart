@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/adjunto.dart';
 import '../models/permiso.dart';
 import '../models/solicitud.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/solicitud_adjuntos.dart';
 
 /// Aprobar o rechazar un paso de la bandeja, viendo la solicitud y su circuito.
 class DecisionScreen extends StatefulWidget {
@@ -22,9 +24,35 @@ class _DecisionScreenState extends State<DecisionScreen> {
   BandejaItem? _item;
   Permiso? _permiso;
   HoraExtra? _horaExtra;
+  List<Adjunto> _adjuntos = [];
   bool _loading = true;
   bool _enviando = false;
   String? _error;
+
+  PasoAprobacion? get _pasoActual {
+    final id = _item?.idPasoSolicitud;
+    if (id == null) return null;
+    final pasos = _permiso?.pasos ?? _horaExtra?.pasos ?? const <PasoAprobacion>[];
+    for (final p in pasos) {
+      if (p.idPasoSolicitud == id) return p;
+    }
+    return null;
+  }
+
+  bool get _requiereAdjunto {
+    final p = _pasoActual;
+    return p != null && (p.requiereAdjunto || p.esCarga);
+  }
+
+  bool get _puedeCargarAdjunto {
+    final item = _item;
+    if (item == null || !item.esPermiso) return false;
+    final p = _pasoActual;
+    if (p == null) return false;
+    return item.puedeDecidir &&
+        item.estadoSolicitud.toUpperCase() == 'PENDIENTE' &&
+        (p.requiereAdjunto || p.esCarga);
+  }
 
   @override
   void initState() {
@@ -63,6 +91,14 @@ class _DecisionScreenState extends State<DecisionScreen> {
     var comentario = _comentarioCtrl.text.trim();
     if (!aprobar && comentario.length < 3) {
       showMensaje(context, 'Indique el motivo del rechazo (mínimo 3 caracteres).', error: true);
+      return;
+    }
+    if (aprobar && _requiereAdjunto && _adjuntos.isEmpty) {
+      showMensaje(
+        context,
+        'Este paso exige sustento: suba al menos un adjunto antes de aprobar.',
+        error: true,
+      );
       return;
     }
     if (aprobar && comentario.isEmpty) comentario = 'Conforme';
@@ -139,6 +175,16 @@ class _DecisionScreenState extends State<DecisionScreen> {
                       title: 'Circuito de aprobación',
                       child: CircuitoAprobacion(_permiso?.pasos ?? _horaExtra?.pasos ?? const []),
                     ),
+                    if (item.esPermiso) ...[
+                      const SizedBox(height: 12),
+                      SolicitudAdjuntosPanel(
+                        idSolicitud: item.idSolicitud,
+                        idPaso: item.idPasoSolicitud,
+                        editable: _puedeCargarAdjunto,
+                        requerido: _requiereAdjunto,
+                        onChanged: (list) => setState(() => _adjuntos = list),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     if (item.puedeDecidir) ...[
                       TextField(
@@ -173,7 +219,10 @@ class _DecisionScreenState extends State<DecisionScreen> {
                                 backgroundColor: AppColors.ok,
                                 minimumSize: const Size.fromHeight(48),
                               ),
-                              onPressed: _enviando ? null : () => _decidir(true),
+                              onPressed: _enviando ||
+                                      (_requiereAdjunto && _adjuntos.isEmpty)
+                                  ? null
+                                  : () => _decidir(true),
                               icon: const Icon(Icons.check),
                               label: Text(_enviando ? 'Enviando…' : 'Aprobar'),
                             ),

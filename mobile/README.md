@@ -13,7 +13,7 @@ Consume la API Spring Boot (`/api`) en local o en la nube (Render).
 |---|---|
 | Archivo | [`andina-rrhh-arm64-v1.0.0.apk`](https://github.com/jesusmechan/backned_sis_rrhh/raw/main/mobile/releases/andina-rrhh-arm64-v1.0.0.apk) (~57 MB) |
 | Arquitectura | **arm64-v8a** (celulares Android actuales) |
-| API | `https://rrhh-api-2bgd.onrender.com` |
+| API | `https://backned-sis-rrhh-api.onrender.com` |
 | Carpeta en el repo | [`mobile/releases/`](releases/) |
 
 1. Abre el enlace de descarga **desde el propio teléfono** (Chrome / navegador).
@@ -44,9 +44,9 @@ Resumen: Sideloadly → arrastrar IPA → Apple ID → Start → en el iPhone co
 | Auth | Login JWT, sesión persistente, logout |
 | Inicio | Resumen del día, accesos rápidos, pendientes |
 | Marcar | Entrada / salida (origen `MOVIL`, hora Lima del servidor) |
-| Solicitudes | Permisos, vacaciones, horas extras |
+| Solicitudes | Permisos, vacaciones, horas extras, adjuntos/sustento |
 | Avisos | Notificaciones del circuito de aprobación |
-| Perfil | Datos del colaborador, saldo de vacaciones, ajustes |
+| Perfil | Datos del colaborador, saldo, cambio de contraseña, ajustes |
 | Configuración | Tema claro/oscuro y URL del servidor API |
 | Recordatorios | Notificaciones **locales** para avisar marcación (entrada/salida) |
 
@@ -69,7 +69,7 @@ flutter pub get
 ### 2) API en la nube (recomendado)
 
 ```bash
-flutter run --dart-define=API_URL=https://rrhh-api-2bgd.onrender.com
+flutter run --dart-define=API_URL=https://backned-sis-rrhh-api.onrender.com
 ```
 
 ### 3) API local
@@ -101,7 +101,7 @@ El `build.gradle.kts` limita release a **arm64-v8a** (APK más liviano).
 ```bash
 cd mobile
 flutter build apk --release \
-  --dart-define=API_URL=https://rrhh-api-2bgd.onrender.com
+  --dart-define=API_URL=https://backned-sis-rrhh-api.onrender.com
 
 # Salida:
 # build/app/outputs/flutter-apk/app-release.apk
@@ -120,7 +120,7 @@ Requiere **Mac + Xcode**. Se genera **sin firma** (`--no-codesign`); Sideloadly 
 ```bash
 cd mobile
 flutter build ipa --release --no-codesign \
-  --dart-define=API_URL=https://rrhh-api-2bgd.onrender.com
+  --dart-define=API_URL=https://backned-sis-rrhh-api.onrender.com
 
 # Archive:
 # build/ios/archive/Runner.xcarchive
