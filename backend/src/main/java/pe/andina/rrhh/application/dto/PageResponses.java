@@ -1,7 +1,5 @@
 package pe.andina.rrhh.application.dto;
 
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;

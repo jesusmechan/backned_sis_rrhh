@@ -2,6 +2,7 @@ package pe.andina.rrhh.application.service;
 import pe.andina.rrhh.application.port.in.AuditoriaUseCase;
 import pe.andina.rrhh.application.port.in.SesionUseCase;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,6 +15,7 @@ import pe.andina.rrhh.domain.model.Usuario;
 import pe.andina.rrhh.application.dto.AuthDtos.AuthResponse;
 import pe.andina.rrhh.application.dto.AuthDtos.LoginRequest;
 import pe.andina.rrhh.application.port.out.CurrentUserPort;
+import pe.andina.rrhh.application.port.out.MetricsPort;
 import pe.andina.rrhh.application.port.out.RefreshTokenPort;
 import pe.andina.rrhh.application.port.out.TokenPort;
 import pe.andina.rrhh.application.port.out.UsuarioPort;
@@ -33,6 +35,7 @@ public class AuthService implements AuthUseCase {
     private final PasswordEncoder passwordEncoder;
     private final SesionUseCase sesionService;
     private final CurrentUserPort currentUser;
+    private final MetricsPort metrics;
 
     public AuthService(UsuarioPort usuarioRepository,
                        RefreshTokenPort refreshTokenRepository,
@@ -40,7 +43,8 @@ public class AuthService implements AuthUseCase {
                        AuditoriaUseCase auditoriaService,
                        PasswordEncoder passwordEncoder,
                        SesionUseCase sesionService,
-                       CurrentUserPort currentUser) {
+                       CurrentUserPort currentUser,
+                       MetricsPort metrics) {
         this.usuarioRepository = usuarioRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.tokenPort = tokenPort;
@@ -48,21 +52,31 @@ public class AuthService implements AuthUseCase {
         this.passwordEncoder = passwordEncoder;
         this.sesionService = sesionService;
         this.currentUser = currentUser;
+        this.metrics = metrics;
     }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByNombreUsuario(request.nombreUsuario())
+        // Normaliza con Commons Lang3: evita espacios accidentales en el usuario
+        String nombreUsuario = StringUtils.trimToEmpty(request.nombreUsuario());
+        if (StringUtils.isBlank(nombreUsuario) || StringUtils.isBlank(request.password())) {
+            metrics.login("failure", "blank_credentials");
+            throw DomainException.unauthorized("Usuario o contraseña incorrectos");
+        }
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
                 .orElseThrow(() -> {
-                    log.warn("Login rechazado usuario={}", request.nombreUsuario());
+                    log.warn("Login rechazado usuario={}", nombreUsuario);
+                    metrics.login("failure", "unknown_user");
                     return DomainException.unauthorized("Usuario o contraseña incorrectos");
                 });
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
-            log.warn("Login rechazado usuario inactivo={}", request.nombreUsuario());
+            log.warn("Login rechazado usuario inactivo={}", nombreUsuario);
+            metrics.login("failure", "inactive");
             throw DomainException.unauthorized("El usuario está inactivo");
         }
         if (!passwordMatches(request.password(), usuario.getPasswordHash())) {
-            log.warn("Login rechazado usuario={}", request.nombreUsuario());
+            log.warn("Login rechazado usuario={}", nombreUsuario);
+            metrics.login("failure", "bad_credentials");
             throw DomainException.unauthorized("Usuario o contraseña incorrectos");
         }
         usuario.getRol().getCodigo();
@@ -72,6 +86,7 @@ public class AuthService implements AuthUseCase {
         usuario.setUltimoAcceso(OffsetDateTime.now());
         auditoriaService.registrar(usuario, "LOGIN", "USUARIO", usuario.getIdUsuario(), null);
         log.info("Login exitoso usuario={} rol={}", usuario.getNombreUsuario(), usuario.getRol().getCodigo());
+        metrics.login("success", "ok");
         return emitirTokens(usuario);
     }
 

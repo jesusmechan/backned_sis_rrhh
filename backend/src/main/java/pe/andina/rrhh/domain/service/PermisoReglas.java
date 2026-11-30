@@ -6,11 +6,14 @@ import pe.andina.rrhh.domain.model.Empleado;
 import pe.andina.rrhh.domain.model.SolicitudPermiso;
 import pe.andina.rrhh.domain.model.TipoPermiso;
 import pe.andina.rrhh.domain.model.enums.EstadoSolicitud;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoRequest;
+import pe.andina.rrhh.application.dto.PermisoRequest;
 import pe.andina.rrhh.application.port.out.SolicitudPermisoPort;
 import pe.andina.rrhh.application.port.in.ContratoUseCase;
 import pe.andina.rrhh.application.port.out.ParametroPort;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.EnumSet;
 
 /**
@@ -18,6 +21,9 @@ import java.util.EnumSet;
  */
 @Component
 public class PermisoReglas {
+
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
+    private static final String CODIGO_DESCANSO_MEDICO = "SALUD";
 
     private final SolicitudPermisoPort permisoRepository;
     private final ContratoUseCase contratoService;
@@ -35,6 +41,8 @@ public class PermisoReglas {
      * <ul>
      *   <li>Horas: ambas vacías (día completo) o ambas llenas con fin posterior al inicio.</li>
      *   <li>Vacaciones: el contrato debe tener saldo suficiente.</li>
+     *   <li>Descanso médico (SALUD): plazo de registro desde la reincorporación
+     *       (día siguiente a {@code fechaFin}), configurable en horas.</li>
      *   <li>No se cruza con otro permiso {@code PENDIENTE} o {@code APROBADO} del mismo
      *       empleado. Dos permisos por horas del mismo día solo chocan si sus horarios se solapan.</li>
      * </ul>
@@ -59,7 +67,26 @@ public class PermisoReglas {
         if (Boolean.TRUE.equals(tipo.getEsVacaciones())) {
             contratoService.validarVacaciones(empleado, request.fechaInicio(), request.fechaFin());
         }
+        if (CODIGO_DESCANSO_MEDICO.equalsIgnoreCase(tipo.getCodigo())) {
+            validarPlazoDescansoMedico(request.fechaFin());
+        }
         validarTraslapo(empleado.getIdEmpleado(), request);
+    }
+
+    /**
+     * El trabajador cuenta con N horas desde su reincorporación (día siguiente al fin del descanso)
+     * para presentar el sustento. Si aún no se reincorpora, se permite el registro.
+     */
+    private void validarPlazoDescansoMedico(LocalDate fechaFinDescanso) {
+        int plazoHoras = parametros.entero("descanso_medico_plazo_horas");
+        LocalDate reincorporacion = fechaFinDescanso.plusDays(1);
+        LocalDateTime limite = reincorporacion.atStartOfDay().plusHours(plazoHoras);
+        LocalDateTime ahora = LocalDateTime.now(ZONA_LIMA);
+        if (ahora.isAfter(limite)) {
+            throw DomainException.badRequest(
+                    "El plazo de " + plazoHoras + " horas desde la reincorporación ("
+                            + reincorporacion + ") para registrar el descanso médico ya venció.");
+        }
     }
 
     private void validarTraslapo(Integer idEmpleado, PermisoRequest request) {

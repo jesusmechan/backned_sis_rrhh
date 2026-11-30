@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import pe.andina.rrhh.application.dto.AppDtos.ContadorNotificaciones;
-import pe.andina.rrhh.application.dto.AppDtos.NotificacionResponse;
+import pe.andina.rrhh.application.dto.ContadorNotificaciones;
+import pe.andina.rrhh.application.dto.NotificacionResponse;
 import pe.andina.rrhh.application.port.in.NotificacionUseCase;
 
 import java.util.List;

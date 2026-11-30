@@ -1,6 +1,6 @@
 # MER — Sistema de Gestión de RR. HH. Andina
 
-Modelo entidad-relación lógico de `rrhh_andina`, alineado con `database/01_install.sql`.
+Modelo entidad-relación lógico de `rrhh_andina`, alineado con `database/01_schema.sql` + `02_data.sql`.
 
 **Vista interactiva (recomendada para exposición):** [diagrams/rrhh-mer.html](diagrams/rrhh-mer.html) — pestañas por módulo e **Imprimir / PDF**.
 
@@ -211,7 +211,7 @@ EMPLEADO ──solicita──► SOLICITUD_PERMISO / SOLICITUD_HORA_EXTRA
               o APROBADO          pasos restantes OMITIDO
 ```
 
-Ejemplos de semilla: salud = Jefe → RRHH; vacaciones = Jefe → RRHH → GERENCIA; comisión = Jefe → GERENCIA.
+Ejemplos de semilla: descanso médico (`SALUD`) = Adjuntar certificado → RRHH (plazo 72h; jefe solo notificado); vacaciones = Jefe → RRHH → GERENCIA; comisión = Jefe → GERENCIA. Diagrama: `docs/diagrams/rrhh-descanso-medico.workflow.html`.
 
 ---
 

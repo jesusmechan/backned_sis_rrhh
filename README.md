@@ -1,102 +1,109 @@
 # Sistema de Gestión de RR. HH. — Consultora Contable Andina S.A.C.
 
-Proyecto del *Curso Integrador I — Sistemas Software* (UTP).  
-Origen funcional: **Plan de Toma de Requerimientos v1.0**.
+## 1. Proyecto, problema e integrantes
 
-La consultora es una MYPE. El sistema cubre personal, contratos, asistencia, permisos, horas extras, planillas, remuneraciones, contabilidad de planilla, desempeño, reclutamiento, usuarios, reportes y auditoría. El circuito de aprobación **no guarda al aprobador en la solicitud**: se configura por tipo de trámite y se instancia paso a paso.
+**Nombre:** Sistema de Gestión de Recursos Humanos (RRHH Andina).
 
-## Stack
+**Problema que resuelve:** la consultora (MYPE) gestiona personal, permisos, asistencia y planilla con Excel y WhatsApp, lo que genera errores de cálculo (AFP/ONP, horas extras, renta de 5.ª), falta de trazabilidad en aprobaciones y reportes tardíos. El sistema digitaliza personal, contratos, asistencia, permisos, horas extras, planillas, contabilidad de planilla, desempeño, reclutamiento, usuarios, reportes y auditoría, con un circuito de aprobación configurable por tipo de trámite.
 
-| Capa | Tecnología |
-|------|------------|
-| Base de datos | PostgreSQL 16+ (local o [Neon](https://neon.tech)) |
-| API | Java 21, Spring Boot 3.4.x, Spring Security, JPA |
-| Auth | JWT (access ~15 min + refresh 7 días) |
-| Exportes | Excel (Apache POI) y PDF (OpenPDF) |
-| Frontend web | React 19 + Vite |
-| App móvil | Flutter (Android) — carpeta [`mobile/`](mobile/) |
+| Integrante | Rol |
+|------------|-----|
+| Jesús Mechan Gonzales | Backend (API Spring Boot), base de datos, seguridad y despliegue |
+| Jesús Pantoja Pantoja | Frontend web (React), app móvil (Flutter) y pruebas de UI |
 
-## Estructura del monorepo
+> Completar fila(s) adicional(es) si el grupo tiene más integrantes según matrícula.
 
-```
-backned_sis_rrhh/
-├── README.md                 # Este archivo
-├── docs/                     # Arquitectura, API, BD, pruebas, deploy
-├── database/                 # Scripts SQL (install / reset)
-├── backend/                  # API Spring Boot (:8080)
-├── frontend/                 # React + Vite (:5173)
-└── mobile/                   # App Flutter + APK en releases/
-```
-
-## Inicio rápido
-
-| Qué | Cómo |
-|-----|------|
-| Base de datos | `database/00_create_database.sql` → `01_install.sql` (detalle abajo) |
-| Backend | `cd backend && cp .env.example .env && mvn spring-boot:run` |
-| Frontend | `cd frontend && npm install && npm run dev` |
-| Móvil | Ver [`mobile/README.md`](mobile/README.md) |
-| Nube | Guía completa: [`docs/DEPLOY.md`](docs/DEPLOY.md) |
-
-### Cuentas demo (contraseña `Andina2026`)
-
-| Usuario | Rol |
-|---------|-----|
-| `jesus.mechan` | ADMIN |
-| `carla.reyes` | RRHH |
-| `jesus.pantoja` | JEFE |
-| `juan.espinoza` | EMPLEADO |
-
-Recorridos de prueba: [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
+**Curso:** Integrador I — Sistemas Software (UTP).  
+**Repositorio:** https://github.com/jesusmechan/backned_sis_rrhh  
+**Tag de versión final:** `v1.0.0` (crear release al cerrar la entrega).
 
 ---
 
-## 1. Base de datos (pgAdmin / local)
+## 2. Tecnologías y versiones
 
-1. Query Tool sobre **`postgres`**, con **Auto commit** activo.
-2. Ejecutar `database/00_create_database.sql`.
-3. Query Tool sobre **`rrhh_andina`** → ejecutar `01_install.sql`.
-4. Para resetear demo: `02_reset.sql`.
+| Componente | Tecnología | Versión |
+|------------|------------|---------|
+| Lenguaje | Java | 21 |
+| Framework API | Spring Boot (+ Security, Data JPA, Validation, WebSocket) | 3.4.5 |
+| Build | Apache Maven | 3.9+ |
+| Base de datos | PostgreSQL | 16+ |
+| Auth | JWT (access ~15 min + refresh 7 días) | jjwt 0.12.6 |
+| Pruebas | JUnit 5 + Mockito + JaCoCo | (vía Spring Boot parent) |
+| Frontend web | React + Vite | React 19 |
+| App móvil | Flutter | (carpeta `mobile/`) |
+| Exportes | Apache POI (Excel), OpenPDF (PDF) | — |
+| Observabilidad | Actuator + Micrometer → Prometheus / Grafana | — |
 
-Detalle: [`docs/BASE_DE_DATOS.md`](docs/BASE_DE_DATOS.md) · MER: [`docs/MER.md`](docs/MER.md).
+---
 
-## 2. Backend
+## 3. Requisitos previos e instalación paso a paso
+
+### Requisitos previos
+
+- JDK **21**
+- Apache **Maven** 3.9+
+- **PostgreSQL** 16+ (local o Neon)
+- (Opcional) Node.js 20+ para el frontend web
+- (Opcional) Flutter SDK para la app móvil
+
+### 3.1 Clonar el repositorio
+
+```bash
+git clone https://github.com/jesusmechan/backned_sis_rrhh.git
+cd backned_sis_rrhh
+```
+
+Verifica en una ventana de **incógnito** que el repositorio sea **público** antes de entregar la URL.
+
+### 3.2 Crear la base de datos
+
+1. En pgAdmin, Query Tool sobre **`postgres`** (Auto commit activo) → ejecutar `database/00_create_database.sql`.
+2. Query Tool sobre **`rrhh_andina`** → ejecutar en orden:
+   - `database/01_schema.sql`
+   - `database/02_data.sql`
+3. Para reinstalar la demo sin borrar la BD: vuelve a ejecutar `01_schema.sql` + `02_data.sql`.
+
+Detalle: [`database/README.md`](database/README.md).
+
+### 3.3 Configurar el backend (sin contraseñas reales en el repo)
 
 ```bash
 cd backend
-cp .env.example .env   # Windows: copy .env.example .env
+cp .env.example .env
+# Windows: copy .env.example .env
 ```
 
-Ejemplo local en `.env`:
+Edita `backend/.env` (este archivo **no** se sube a Git):
 
 ```
 DB_URL=jdbc:postgresql://127.0.0.1:5432/rrhh_andina
 DB_USERNAME=postgres
-DB_PASSWORD=root
+DB_PASSWORD=tu_password_local
+JWT_SECRET=genera_una_clave_propia_de_al_menos_32_caracteres
 ```
 
+La configuración de Spring está en `backend/src/main/resources/application.yml` (equivalente a `application.properties`) y **no** incluye contraseñas reales: usa variables de entorno.
+
+### 3.4 Ejecutar la API
+
 ```bash
+cd backend
 mvn spring-boot:run
+```
+
+O, tras empaquetar:
+
+```bash
+cd backend
+mvn -DskipTests package
+java -jar target/rrhh-api-1.0.0.jar
 ```
 
 - API: http://localhost:8080  
 - Swagger: http://localhost:8080/swagger-ui.html  
-- OpenAPI: http://localhost:8080/v3/api-docs  
+- Health: http://localhost:8080/actuator/health  
 
-Usar `127.0.0.1` (no `localhost`) evita choques IPv6 con Docker en el puerto 5432.
-
-### Login
-
-`POST /api/auth/login`
-
-```json
-{ "nombreUsuario": "jesus.mechan", "password": "Andina2026" }
-```
-
-Rutas protegidas: `Authorization: Bearer <accessToken>`.  
-Referencia: [`docs/API.md`](docs/API.md).
-
-## 3. Frontend web
+### 3.5 (Opcional) Frontend web
 
 ```bash
 cd frontend
@@ -104,55 +111,143 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:5173. Vite proxea `/api` al backend en `:8080`.
+Abre http://localhost:5173 (Vite proxea `/api` al backend en `:8080`).
 
-## 4. App móvil (Flutter)
+---
 
-Documentación: **[`mobile/README.md`](mobile/README.md)**.
+## 4. Usuarios y contraseñas de prueba por rol
 
-**Android** — [⬇ APK v1.0.0](https://github.com/jesusmechan/backned_sis_rrhh/raw/main/mobile/releases/andina-rrhh-arm64-v1.0.0.apk) (arm64 · ~57 MB)
+Contraseña común de demo: **`Andina2026`**
 
-**iOS** — [⬇ IPA v1.0.0](https://github.com/jesusmechan/backned_sis_rrhh/raw/main/mobile/releases/andina-rrhh-ios-v1.0.0.ipa) (~9 MB)  
-Instalación en iPhone desde Windows: **[`mobile/docs/INSTALAR_IOS_SIDELOADLY.md`](mobile/docs/INSTALAR_IOS_SIDELOADLY.md)** (Sideloadly).
+| Usuario | Rol | Uso sugerido |
+|---------|-----|--------------|
+| `jesus.mechan` | ADMIN | Administración total, maestros, usuarios |
+| `maria.vargas` | GERENCIA | Visión gerencial / aprobación |
+| `carla.reyes` | RRHH | Planilla, personal, reportes |
+| `jesus.pantoja` | JEFE | Bandeja de aprobación de área |
+| `isabel.pinedo` | EMPLEADO | Solicitudes, marcación, boletas |
 
-API de producción: `https://rrhh-api-2bgd.onrender.com`  
-(también configurable en la app: Perfil → Configuración).
-## Configuración dinámica
+Login API: `POST /api/auth/login`
 
-El código no fija reglas de negocio: salen de la base y se editan en **Maestros** (`MAESTRO_GESTIONAR`).
+```json
+{ "nombreUsuario": "jesus.mechan", "password": "Andina2026" }
+```
 
-- Parámetros (empresa, zona, moneda, límites, tasas)
-- Catálogos, valores por fecha (RMV, UIT), AFP, regímenes, tramos 5ta
-- Roles y permisos funcionales
+Rutas protegidas: header `Authorization: Bearer <accessToken>`.
 
-Semilla: `database/01_install.sql`. En bases ya instaladas, el backend aplica scripts en `backend/src/main/resources/db/`.
+---
 
-## Módulos
+## 5. Pruebas y cobertura
 
-| Módulo | Qué cubre |
-|--------|-----------|
-| Personal | Empleados, organigrama, carga Excel |
-| Contratos | Modalidad, régimen, AFP, horario, remuneración, vacaciones |
-| Maestros | Áreas, cargos, horarios, tipos de permiso, catálogos, parámetros |
-| Permisos / HE | Registro, cancelación, historial |
-| Aprobación | Flujos configurables + bandeja |
-| Asistencia | Marcación ingreso/salida y corrección |
-| Planillas | Boletas mensuales y PDF |
-| Contabilidad | Asiento al cerrar planilla |
-| Desempeño / Reclutamiento | Evaluación y convocatorias |
-| Usuarios / Roles | Cuentas, menú y permisos |
-| Reportes / Auditoría | JSON, Excel, PDF y bitácora |
+```bash
+cd backend
+mvn test
+```
 
-## Documentación
+- Pruebas: **JUnit 5** + **Mockito** en `backend/src/test/java/…`
+- Informe de cobertura **JaCoCo:** abre en el navegador  
+  `backend/target/site/jacoco/index.html`  
+  (se genera al terminar `mvn test`)
+
+Integración (requiere PostgreSQL de IT):
+
+```bash
+cd backend
+mvn verify
+```
+
+Colección Postman: carpeta [`postman/`](postman/).
+
+---
+
+## 6. Capturas, video y app desplegada
+
+### Pantallas principales
+
+Coloca capturas en `docs/capturas/` y enlázalas aquí (login, inicio, bandeja, planilla, reportes):
+
+| Pantalla | Archivo |
+|----------|---------|
+| Login | `docs/capturas/01-login.png` |
+| Inicio / dashboard | `docs/capturas/02-inicio.png` |
+| Bandeja de aprobación | `docs/capturas/03-bandeja.png` |
+| Planilla | `docs/capturas/04-planilla.png` |
+| Reportes | `docs/capturas/05-reportes.png` |
+
+<!-- Ejemplo al agregar archivos:
+![Login](docs/capturas/01-login.png)
+-->
+
+### Video de exposición
+
+**URL del video:** _[completar — YouTube No listado o Google Drive]_
+
+### App desplegada
+
+| Capa | URL |
+|------|-----|
+| Frontend | https://backned-sis-rrhh.pages.dev/ |
+| API | https://backned-sis-rrhh-api.onrender.com |
+| Health | https://backned-sis-rrhh-api.onrender.com/actuator/health |
+
+APK / IPA: ver [`mobile/README.md`](mobile/README.md).
+
+---
+
+## Estructura del repositorio (rúbrica 4.1)
+
+El módulo Maven de la API está en `backend/` (monorepo con frontend y móvil). Mapeo a la estructura mínima pedida:
+
+```
+backned_sis_rrhh/
+├── backend/
+│   ├── src/main/java/pe/andina/rrhh/
+│   │   ├── adapter/…          # controllers (entrada web) y persistencia
+│   │   ├── application/…      # services, DTO, puertos
+│   │   ├── domain/model/…     # model
+│   │   ├── config/            # Security, OpenAPI, CORS
+│   │   ├── controller/        # controladores adicionales
+│   │   ├── dao/ · service/ · model/
+│   │   └── RrhhApplication.java
+│   ├── src/main/resources/
+│   │   ├── application.yml    # sin contraseñas reales (usa .env)
+│   │   └── db/
+│   ├── src/test/java/…        # JUnit 5 / Mockito
+│   ├── pom.xml
+│   ├── Dockerfile
+│   └── .env.example
+├── database/
+│   ├── 00_create_database.sql # crea rrhh_andina
+│   ├── 01_schema.sql          # DDL
+│   └── 02_data.sql            # semilla demo
+├── docs/                      # informe, diagramas, seguridad, planes
+├── frontend/                  # React + Vite (opcional para demo web)
+├── mobile/                    # Flutter (opcional)
+├── postman/                   # colección de pruebas API
+├── .gitignore                 # excluye target/, .idea/, .env, credenciales
+└── README.md                  # este archivo
+```
+
+### Buenas prácticas Git (rúbrica 4.3)
+
+- Cada integrante aporta commits propios con mensajes descriptivos (`feat:`, `fix:`, `docs:`).
+- Trabajo en ramas (`dev-jmechan`, `dev-jpantoja`) e integración vía **Pull Requests** hacia `main`.
+- Versión final: tag / release **`v1.0.0`**.
+- No versionar contraseñas reales, `target/`, `.idea/` ni `.env` (ver `.gitignore`).
+
+---
+
+## Documentación adicional
 
 | Documento | Contenido |
 |-----------|-----------|
-| [`docs/ARQUITECTURA_DE_PROYECTO.md`](docs/ARQUITECTURA_DE_PROYECTO.md) | Hexágono y carpetas |
+| [`docs/informe-final/`](docs/informe-final/) | Informe final (colocar aquí el PDF/Word oficial del grupo) |
+| [`docs/seguridad/HALLAZGOS_OWASP_ZAP.md`](docs/seguridad/HALLAZGOS_OWASP_ZAP.md) | Reporte de hallazgos OWASP ZAP |
+| [`docs/diagrams/`](docs/diagrams/) | Diagramas de arquitectura y flujos |
+| [`docs/laboratorio-ux/`](docs/laboratorio-ux/) | UX: empatía, sketches, wireframes, mockups |
+| [`docs/ARQUITECTURA_DE_PROYECTO.md`](docs/ARQUITECTURA_DE_PROYECTO.md) | Arquitectura hexagonal |
 | [`docs/API.md`](docs/API.md) | Endpoints |
 | [`docs/BASE_DE_DATOS.md`](docs/BASE_DE_DATOS.md) / [`docs/MER.md`](docs/MER.md) | Modelo de datos |
-| [`docs/PRUEBAS.md`](docs/PRUEBAS.md) | Cuentas y flujos |
+| [`docs/PRUEBAS.md`](docs/PRUEBAS.md) | Flujos de prueba |
 | [`docs/DEPLOY.md`](docs/DEPLOY.md) | Neon + Render + Cloudflare Pages |
-| [`mobile/README.md`](mobile/README.md) | App Flutter, APK e IPA |
-| [`mobile/docs/INSTALAR_IOS_SIDELOADLY.md`](mobile/docs/INSTALAR_IOS_SIDELOADLY.md) | Instalar IPA en iPhone (Windows + Sideloadly) |
-
-**Rama de despliegue en la nube:** `jesus-pantoja` (ver `docs/DEPLOY.md`).
+| [`docs/OBSERVABILIDAD.md`](docs/OBSERVABILIDAD.md) | Prometheus + Grafana |

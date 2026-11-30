@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.andina.rrhh.application.dto.PageResponses;
-import pe.andina.rrhh.application.dto.AppDtos.BandejaItem;
-import pe.andina.rrhh.application.dto.AppDtos.DecisionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PageResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PasoResponse;
+import pe.andina.rrhh.application.dto.BandejaItem;
+import pe.andina.rrhh.application.dto.DecisionRequest;
+import pe.andina.rrhh.application.dto.PageResponse;
+import pe.andina.rrhh.application.dto.PasoResponse;
 import pe.andina.rrhh.application.port.in.SolicitudUseCase;
 
 import java.time.LocalDate;

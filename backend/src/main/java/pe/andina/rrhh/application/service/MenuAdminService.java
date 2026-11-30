@@ -8,8 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.andina.rrhh.domain.exception.DomainException;
 import pe.andina.rrhh.domain.model.MenuItem;
 import pe.andina.rrhh.domain.model.Rol;
-import pe.andina.rrhh.application.dto.AppDtos.MenuAdminRequest;
-import pe.andina.rrhh.application.dto.AppDtos.MenuAdminResponse;
+import pe.andina.rrhh.application.dto.MenuAdminRequest;
+import pe.andina.rrhh.application.dto.MenuAdminResponse;
 import pe.andina.rrhh.application.port.out.MenuItemPort;
 import pe.andina.rrhh.application.port.out.RolPort;
 

@@ -1,12 +1,12 @@
 package pe.andina.rrhh.application.port.in;
 
 import java.util.List;
-import pe.andina.rrhh.application.dto.AppDtos.CesarOrganigramaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaAreaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaNodoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.OrganigramaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PromoverOrganigramaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.ReasignarOrganigramaRequest;
+import pe.andina.rrhh.application.dto.CesarOrganigramaRequest;
+import pe.andina.rrhh.application.dto.OrganigramaAreaResponse;
+import pe.andina.rrhh.application.dto.OrganigramaNodoResponse;
+import pe.andina.rrhh.application.dto.OrganigramaResponse;
+import pe.andina.rrhh.application.dto.PromoverOrganigramaRequest;
+import pe.andina.rrhh.application.dto.ReasignarOrganigramaRequest;
 
 public interface OrganigramaUseCase {
     OrganigramaResponse arbol(boolean incluirInactivos);

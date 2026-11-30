@@ -1,7 +1,7 @@
 # Cómo validar todas las pruebas (unitarias + integración)
 
 Guía para comprobar que el backend pasa la suite completa.  
-Matriz formal de casos: [MATRIZ_PRUEBAS_SEM13.md](MATRIZ_PRUEBAS_SEM13.md).
+Matriz formal de casos: [PRUEBAS.md](PRUEBAS.md).
 
 ---
 
@@ -14,7 +14,7 @@ Matriz formal de casos: [MATRIZ_PRUEBAS_SEM13.md](MATRIZ_PRUEBAS_SEM13.md).
 | **Seguridad** (S14) | `Security*IT`, `RateLimitFilterTest` | IT sí → `rrhh_andina_it` | [MATRIZ_PRUEBAS_SEGURIDAD_SEM14.md](MATRIZ_PRUEBAS_SEGURIDAD_SEM14.md) · demo: [COMO_DEMOSTRAR_SEGURIDAD_SEM14.md](COMO_DEMOSTRAR_SEGURIDAD_SEM14.md) |
 
 **Importante:** las IT **no** usan `rrhh_andina` (tu BD de desarrollo/demo).  
-Usan la BD de prueba `rrhh_andina_it`. Al arrancar, el test la crea si falta y carga `database/01_install.sql` (incluye `DROP SCHEMA` solo sobre esa BD).
+Usan la BD de prueba `rrhh_andina_it`. Al arrancar, el test la crea si falta y carga `database/01_schema.sql` (incluye `DROP SCHEMA` solo sobre esa BD).
 
 ---
 
@@ -218,6 +218,6 @@ Sirven para demostrar el **resultado global** (BUILD SUCCESS), pero **no** para 
 |---|---|---|
 | Error al conectar / crear BD | Postgres apagado o mal puerto | Arrancar PostgreSQL en `5432` |
 | `password authentication failed` | Credenciales distintas al `.env` | Revisar `DB_USERNAME` / `DB_PASSWORD` |
-| No encuentra `01_install.sql` | Comando ejecutado fuera de `backend` | `cd backend` y volver a correr |
+| No encuentra `01_schema.sql` | Comando ejecutado fuera de `backend` | `cd backend` y volver a correr |
 | IT fallan pero unitarias pasan | BD de prueba no lista o seed incompleto | Borrar `rrhh_andina_it` en pgAdmin y reejecutar `mvn verify` (se recrea sola) |
 | Dudas sobre demos manuales | Eso no es automatizado | Ver [PRUEBAS.md](PRUEBAS.md) (flujos con cuentas demo en `rrhh_andina`) |

@@ -15,17 +15,18 @@ import pe.andina.rrhh.domain.model.SolicitudPermiso;
 import pe.andina.rrhh.domain.model.Usuario;
 import pe.andina.rrhh.domain.model.enums.EstadoPasoAprobacion;
 import pe.andina.rrhh.domain.model.enums.EstadoSolicitud;
-import pe.andina.rrhh.application.dto.AppDtos.BandejaItem;
-import pe.andina.rrhh.application.dto.AppDtos.DecisionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.HistorialResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraRequest;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PasoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
+import pe.andina.rrhh.application.dto.BandejaItem;
+import pe.andina.rrhh.application.dto.DecisionRequest;
+import pe.andina.rrhh.application.dto.HistorialResponse;
+import pe.andina.rrhh.application.dto.HoraExtraRequest;
+import pe.andina.rrhh.application.dto.HoraExtraResponse;
+import pe.andina.rrhh.application.dto.PasoResponse;
+import pe.andina.rrhh.application.dto.PermisoRequest;
+import pe.andina.rrhh.application.dto.PermisoResponse;
 import pe.andina.rrhh.application.port.out.ConfiguracionAprobacionDetallePort;
 import pe.andina.rrhh.application.port.out.ConfiguracionAprobacionPort;
 import pe.andina.rrhh.application.port.out.HistorialSolicitudPort;
+import pe.andina.rrhh.application.port.out.MetricsPort;
 import pe.andina.rrhh.application.port.out.ParametroPort;
 import pe.andina.rrhh.application.port.out.SolicitudAdjuntoPort;
 import pe.andina.rrhh.application.port.out.SolicitudHoraExtraPort;
@@ -66,6 +67,7 @@ public class SolicitudService implements SolicitudUseCase {
 
     private final CurrentUserPort currentUser;
     private final ParametroPort parametros;
+    private final MetricsPort metrics;
 
     public SolicitudService(SolicitudPermisoPort permisoRepository,
                             SolicitudHoraExtraPort horaExtraRepository,
@@ -82,7 +84,8 @@ public class SolicitudService implements SolicitudUseCase {
                             AuditoriaUseCase auditoriaService,
                             NotificacionUseCase notificacionService,
                             CurrentUserPort currentUser,
-                            ParametroPort parametros) {
+                            ParametroPort parametros,
+                            MetricsPort metrics) {
         this.parametros = parametros;
         this.permisoRepository = permisoRepository;
         this.horaExtraRepository = horaExtraRepository;
@@ -99,6 +102,7 @@ public class SolicitudService implements SolicitudUseCase {
         this.auditoriaService = auditoriaService;
         this.notificacionService = notificacionService;
         this.currentUser = currentUser;
+        this.metrics = metrics;
     }
 
     @Transactional
@@ -120,6 +124,7 @@ public class SolicitudService implements SolicitudUseCase {
         permisoRepository.saveAndFlush(s);
         entityManager.refresh(s);
         auditoriaService.registrar(currentUser.usuario(), "REGISTRAR", "PERMISO", s.getIdSolicitudPermiso(), s.getMotivo());
+        metrics.solicitudCreada("PERMISO");
         notificarPasoEnCurso(pasoRepository.findBySolicitudPermiso_IdSolicitudPermisoOrderByNumeroPasoAsc(s.getIdSolicitudPermiso()));
         return toPermiso(s);
     }
@@ -139,16 +144,25 @@ public class SolicitudService implements SolicitudUseCase {
         horaExtraRepository.saveAndFlush(s);
         entityManager.refresh(s);
         auditoriaService.registrar(currentUser.usuario(), "REGISTRAR", "HORA_EXTRA", s.getIdSolicitudHoraExtra(), s.getMotivo());
+        metrics.solicitudCreada("HORA_EXTRA");
         notificarPasoEnCurso(pasoRepository.findBySolicitudHoraExtra_IdSolicitudHoraExtraOrderByNumeroPasoAsc(s.getIdSolicitudHoraExtra()));
         return toHoraExtra(s);
     }
 
     @Transactional(readOnly = true)
     public List<PermisoResponse> listarPermisos() {
-        List<SolicitudPermiso> data = currentUser.veConjuntoOperativo()
-                ? permisoRepository.findAll()
-                : permisoRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudPermisoDesc(currentUser.idEmpleado());
-        return data.stream().map(this::toPermiso).toList();
+        // Pantalla Permisos: solo las del usuario logueado. Aprobaciones → Bandeja; consolidado → Reportes.
+        Integer idEmpleado = currentUser.idEmpleado();
+        if (idEmpleado == null) {
+            return List.of();
+        }
+        return permisoRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudPermisoDesc(idEmpleado)
+                .stream().map(this::toPermiso).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PermisoResponse> listarPermisosReporte() {
+        return permisoRepository.findAll().stream().map(this::toPermiso).toList();
     }
 
     @Transactional(readOnly = true)
@@ -162,10 +176,17 @@ public class SolicitudService implements SolicitudUseCase {
 
     @Transactional(readOnly = true)
     public List<HoraExtraResponse> listarHorasExtras() {
-        List<SolicitudHoraExtra> data = currentUser.veConjuntoOperativo()
-                ? horaExtraRepository.findAll()
-                : horaExtraRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudHoraExtraDesc(currentUser.idEmpleado());
-        return data.stream().map(this::toHoraExtra).toList();
+        Integer idEmpleado = currentUser.idEmpleado();
+        if (idEmpleado == null) {
+            return List.of();
+        }
+        return horaExtraRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudHoraExtraDesc(idEmpleado)
+                .stream().map(this::toHoraExtra).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<HoraExtraResponse> listarHorasExtrasReporte() {
+        return horaExtraRepository.findAll().stream().map(this::toHoraExtra).toList();
     }
 
     @Transactional(readOnly = true)
@@ -180,7 +201,7 @@ public class SolicitudService implements SolicitudUseCase {
     @Transactional
     public PermisoResponse cancelarPermiso(Integer id) {
         SolicitudPermiso s = permisoRepository.findById(id).orElseThrow(() -> DomainException.notFound("Solicitud no encontrada"));
-        empleadoScope.assertDuenioORrhh(s.getEmpleado().getIdEmpleado());
+        empleadoScope.assertDuenio(s.getEmpleado().getIdEmpleado());
         exigirPendiente(s.getEstado());
         s.setEstado(EstadoSolicitud.CANCELADO);
         return toPermiso(s);
@@ -189,7 +210,7 @@ public class SolicitudService implements SolicitudUseCase {
     @Transactional
     public HoraExtraResponse cancelarHoraExtra(Integer id) {
         SolicitudHoraExtra s = horaExtraRepository.findById(id).orElseThrow(() -> DomainException.notFound("Solicitud no encontrada"));
-        empleadoScope.assertDuenioORrhh(s.getEmpleado().getIdEmpleado());
+        empleadoScope.assertDuenio(s.getEmpleado().getIdEmpleado());
         exigirPendiente(s.getEstado());
         s.setEstado(EstadoSolicitud.CANCELADO);
         return toHoraExtra(s);
@@ -247,6 +268,8 @@ public class SolicitudService implements SolicitudUseCase {
                 ? (esDecision ? "APROBAR" : "COMPLETAR")
                 : (devolver ? "DEVOLVER" : "RECHAZAR");
         auditoriaService.registrar(decisor, accionAudit, "PASO_APROBACION", idPaso, request.comentario());
+        String origen = paso.getSolicitudPermiso() != null ? "PERMISO" : "HORA_EXTRA";
+        metrics.aprobacionDecision(accionAudit, origen);
         notificarTrasDecision(pasos, paso, aprobar || devolver);
         return DtoMapper.paso(paso);
     }
@@ -454,9 +477,10 @@ public class SolicitudService implements SolicitudUseCase {
 
     private PermisoResponse toPermiso(SolicitudPermiso s) {
         int adjuntos = (int) adjuntoRepository.countBySolicitudPermiso_IdSolicitudPermiso(s.getIdSolicitudPermiso());
+        int umbralCitt = parametros.entero("descanso_medico_dias_canje_citt");
         return DtoMapper.permiso(s,
                 pasoRepository.findBySolicitudPermiso_IdSolicitudPermisoOrderByNumeroPasoAsc(s.getIdSolicitudPermiso()),
-                adjuntos);
+                adjuntos, umbralCitt);
     }
 
     private HoraExtraResponse toHoraExtra(SolicitudHoraExtra s) {
@@ -465,11 +489,13 @@ public class SolicitudService implements SolicitudUseCase {
 
     private boolean participoEnCircuito(List<SolicitudPasoAprobacion> pasos) {
         Integer idUsuario = currentUser.idUsuario();
+        String codigoRol = currentUser.codigoRol();
         if (pasos == null || idUsuario == null) {
             return false;
         }
         return pasos.stream().anyMatch(p ->
                 (p.getUsuarioDecision() != null && idUsuario.equals(p.getUsuarioDecision().getIdUsuario()))
-                        || (p.getUsuarioAsignado() != null && idUsuario.equals(p.getUsuarioAsignado().getIdUsuario())));
+                        || (p.getUsuarioAsignado() != null && idUsuario.equals(p.getUsuarioAsignado().getIdUsuario()))
+                        || BandejaAsignacion.corresponde(p, idUsuario, codigoRol));
     }
 }

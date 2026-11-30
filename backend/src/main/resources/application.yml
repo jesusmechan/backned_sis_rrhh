@@ -50,6 +50,33 @@ springdoc:
     operations-sorter: method
     enabled: ${SWAGGER_ENABLED:true}
 
+# Actuator + Micrometer → Prometheus (/actuator/prometheus)
+# Solo health/prometheus públicos (Render + monitoreo); sin info/metrics para reducir fuga ZAP
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: API Sistema RRHH — Consultora Contable Andina S.A.C.
+    java: ${java.version}
+
 app:
   # En producción poner SWAGGER_ENABLED=false (A02: superficie de ataque).
   swagger:
@@ -74,3 +101,16 @@ app:
     enabled: ${IDEMPOTENCY_ENABLED:true}
     # Ventana para reutilizar la misma respuesta ante reintentos con Idempotency-Key.
     ttl-hours: ${IDEMPOTENCY_TTL_HOURS:24}
+  # Adjuntos: metadatos en PostgreSQL; binario en disco (local) o AWS S3.
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    bucket: ${STORAGE_BUCKET:}
+    region: ${AWS_REGION:us-east-1}
+    key-prefix: ${STORAGE_KEY_PREFIX:rrhh}
+    local-root: ${STORAGE_LOCAL_ROOT:./uploads}
+    # LocalStack / MinIO (opcional). Vacío = AWS real.
+    endpoint: ${STORAGE_ENDPOINT:}
+    path-style-access: ${STORAGE_PATH_STYLE:false}
+    access-key: ${AWS_ACCESS_KEY_ID:}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:}
+    profile: ${AWS_PROFILE:}

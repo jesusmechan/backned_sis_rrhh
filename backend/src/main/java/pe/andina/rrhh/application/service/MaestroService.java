@@ -12,18 +12,18 @@ import pe.andina.rrhh.domain.model.CuentaContable;
 import pe.andina.rrhh.domain.model.HorarioLaboral;
 import pe.andina.rrhh.domain.model.ParametroSistema;
 import pe.andina.rrhh.domain.model.TipoPermiso;
-import pe.andina.rrhh.application.dto.AppDtos.AreaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.AreaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.CargoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.CargoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.CuentaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.CuentaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HorarioRequest;
-import pe.andina.rrhh.application.dto.AppDtos.HorarioResponse;
-import pe.andina.rrhh.application.dto.AppDtos.ParametroRequest;
-import pe.andina.rrhh.application.dto.AppDtos.ParametroResponse;
-import pe.andina.rrhh.application.dto.AppDtos.TipoPermisoMaestroResponse;
-import pe.andina.rrhh.application.dto.AppDtos.TipoPermisoRequest;
+import pe.andina.rrhh.application.dto.AreaRequest;
+import pe.andina.rrhh.application.dto.AreaResponse;
+import pe.andina.rrhh.application.dto.CargoRequest;
+import pe.andina.rrhh.application.dto.CargoResponse;
+import pe.andina.rrhh.application.dto.CuentaRequest;
+import pe.andina.rrhh.application.dto.CuentaResponse;
+import pe.andina.rrhh.application.dto.HorarioRequest;
+import pe.andina.rrhh.application.dto.HorarioResponse;
+import pe.andina.rrhh.application.dto.ParametroRequest;
+import pe.andina.rrhh.application.dto.ParametroResponse;
+import pe.andina.rrhh.application.dto.TipoPermisoMaestroResponse;
+import pe.andina.rrhh.application.dto.TipoPermisoRequest;
 import pe.andina.rrhh.application.port.out.AreaPort;
 import pe.andina.rrhh.application.port.out.CargoPort;
 import pe.andina.rrhh.application.port.out.CuentaContablePort;
@@ -298,6 +298,9 @@ public class MaestroService implements MaestroUseCase {
         t.setNombre(trim(r.nombre()));
         t.setRequiereSustento(Boolean.TRUE.equals(r.requiereSustento()));
         t.setEsVacaciones(Boolean.TRUE.equals(r.esVacaciones()));
+        // Vacaciones siempre justifican; si no, se respeta el flag del request
+        boolean justifica = Boolean.TRUE.equals(r.esVacaciones()) || Boolean.TRUE.equals(r.justificaAsistencia());
+        t.setJustificaAsistencia(justifica);
         t.setActivo(r.activo() == null || r.activo());
     }
 
@@ -352,7 +355,7 @@ public class MaestroService implements MaestroUseCase {
 
     private TipoPermisoMaestroResponse toTipo(TipoPermiso t) {
         return new TipoPermisoMaestroResponse(t.getIdTipoPermiso(), t.getCodigo(), t.getNombre(),
-                t.getRequiereSustento(), t.getEsVacaciones(), t.getActivo());
+                t.getRequiereSustento(), t.getEsVacaciones(), t.getJustificaAsistencia(), t.getActivo());
     }
 
     private ParametroResponse toParametro(ParametroSistema p) {

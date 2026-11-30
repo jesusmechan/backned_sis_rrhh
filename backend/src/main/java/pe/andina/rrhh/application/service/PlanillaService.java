@@ -26,16 +26,17 @@ import pe.andina.rrhh.domain.model.enums.ModalidadContrato;
 import pe.andina.rrhh.domain.model.RegimenLaboral;
 import pe.andina.rrhh.domain.model.enums.RegimenPensionario;
 import pe.andina.rrhh.application.port.out.ReglasPlanillaPort;
-import pe.andina.rrhh.application.dto.AppDtos.AsientoLineaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.AsientoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaDetalleResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PlanillaResponse;
+import pe.andina.rrhh.application.dto.AsientoLineaResponse;
+import pe.andina.rrhh.application.dto.AsientoResponse;
+import pe.andina.rrhh.application.dto.PlanillaDetalleResponse;
+import pe.andina.rrhh.application.dto.PlanillaRequest;
+import pe.andina.rrhh.application.dto.PlanillaResponse;
 import pe.andina.rrhh.application.dto.BoletaPdfFile;
 import pe.andina.rrhh.application.port.out.AsientoContablePort;
 import pe.andina.rrhh.application.port.out.ContratoPort;
 import pe.andina.rrhh.application.port.out.CuentaContablePort;
 import pe.andina.rrhh.application.port.out.EmpleadoPort;
+import pe.andina.rrhh.application.port.out.MetricsPort;
 import pe.andina.rrhh.application.port.out.PlanillaDetallePort;
 import pe.andina.rrhh.application.port.out.PlanillaPort;
 import pe.andina.rrhh.application.port.out.SolicitudHoraExtraPort;
@@ -69,6 +70,7 @@ public class PlanillaService implements PlanillaUseCase {
 
     private final CurrentUserPort currentUser;
     private final ReglasPlanillaPort reglas;
+    private final MetricsPort metrics;
 
     public PlanillaService(PlanillaPort planillaRepository,
                            PlanillaDetallePort detalleRepository,
@@ -82,7 +84,8 @@ public class PlanillaService implements PlanillaUseCase {
                            AuditoriaUseCase auditoriaService,
                            BoletaPdfPort boletaPdfService,
                            CurrentUserPort currentUser,
-                           ReglasPlanillaPort reglas) {
+                           ReglasPlanillaPort reglas,
+                           MetricsPort metrics) {
         this.reglas = reglas;
         this.planillaRepository = planillaRepository;
         this.detalleRepository = detalleRepository;
@@ -96,6 +99,7 @@ public class PlanillaService implements PlanillaUseCase {
         this.auditoriaService = auditoriaService;
         this.boletaPdfService = boletaPdfService;
         this.currentUser = currentUser;
+        this.metrics = metrics;
     }
 
     @Transactional(readOnly = true)
@@ -123,11 +127,13 @@ public class PlanillaService implements PlanillaUseCase {
         p.setEstado(EstadoPlanilla.BORRADOR);
         planillaRepository.save(p);
         auditoriaService.registrar(currentUser.usuario(), "CREAR", "PLANILLA", p.getIdPlanilla(), periodo(p.getAnio(), p.getMes()));
+        metrics.planillaAccion("crear");
         return toResponse(p, List.of());
     }
 
     @Transactional
     public PlanillaResponse calcular(Integer id) {
+        long started = System.nanoTime();
         Planilla p = buscar(id);
         if (p.getEstado() == EstadoPlanilla.CERRADA) {
             throw DomainException.badRequest("La planilla cerrada no se vuelve a calcular");
@@ -174,6 +180,8 @@ public class PlanillaService implements PlanillaUseCase {
         p.setEstado(EstadoPlanilla.CALCULADA);
         p.setFechaCalculo(OffsetDateTime.now());
         auditoriaService.registrar(currentUser.usuario(), "CALCULAR", "PLANILLA", id, periodo(p.getAnio(), p.getMes()));
+        metrics.planillaAccion("calcular");
+        metrics.planillaCalculoDuration((System.nanoTime() - started) / 1_000_000L);
         return toResponse(p, detalleRepository.findByPlanilla_IdPlanillaOrderByIdDetalleAsc(id));
     }
 
@@ -191,6 +199,7 @@ public class PlanillaService implements PlanillaUseCase {
         AsientoContable asiento = generarAsiento(p);
         asientoRepository.save(asiento);
         auditoriaService.registrar(currentUser.usuario(), "CERRAR", "PLANILLA", id, asiento.getCodigo());
+        metrics.planillaAccion("cerrar");
         return toResponse(p, detalleRepository.findByPlanilla_IdPlanillaOrderByIdDetalleAsc(id));
     }
 
@@ -341,10 +350,7 @@ public class PlanillaService implements PlanillaUseCase {
     private BigDecimal diasNoLaborados(Integer idEmpleado, LocalDate desde, LocalDate hasta) {
         long dias = 0;
         for (SolicitudPermiso s : permisoRepository.findByEmpleado_IdEmpleadoOrderByIdSolicitudPermisoDesc(idEmpleado)) {
-            if (s.getEstado() != EstadoSolicitud.APROBADO) {
-                continue;
-            }
-            if (s.getTipoPermiso() != null && Boolean.TRUE.equals(s.getTipoPermiso().getEsVacaciones())) {
+            if (!cuentaComoAusenciaDescontable(s)) {
                 continue;
             }
             LocalDate ini = s.getFechaInicio().isBefore(desde) ? desde : s.getFechaInicio();
@@ -355,6 +361,24 @@ public class PlanillaService implements PlanillaUseCase {
             dias += fin.toEpochDay() - ini.toEpochDay() + 1;
         }
         return BigDecimal.valueOf(dias).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Ausencia descontable: permisos aprobados que no justifican asistencia (p. ej. particular),
+     * o descanso médico rechazado (inasistencia injustificada según BPMN).
+     */
+    private boolean cuentaComoAusenciaDescontable(SolicitudPermiso s) {
+        if (s.getTipoPermiso() == null) {
+            return false;
+        }
+        boolean justifica = Boolean.TRUE.equals(s.getTipoPermiso().getJustificaAsistencia())
+                || Boolean.TRUE.equals(s.getTipoPermiso().getEsVacaciones());
+        if (s.getEstado() == EstadoSolicitud.APROBADO) {
+            return !justifica;
+        }
+        // Descanso médico rechazado → inasistencia injustificada con descuento
+        return s.getEstado() == EstadoSolicitud.RECHAZADO
+                && "SALUD".equalsIgnoreCase(s.getTipoPermiso().getCodigo());
     }
 
     private AsientoContable generarAsiento(Planilla p) {

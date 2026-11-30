@@ -184,7 +184,8 @@ El caso de uso **pide un puerto** (`permisoRepository.save(...)`). No sabe si de
 | `adapter/out/pdf` | OpenPDF | `BoletaPdfService` implementa `BoletaPdfPort`. |
 | `adapter/out/excel` | Apache POI | `PoiExcelAdapter` implementa `ExcelPort` (carga masiva y reportes .xlsx). |
 | `adapter/out/ws` | Broker STOMP en memoria | Empuja notificaciones a `/user/queue/notificaciones`. |
-| `config/` | Adaptadores | CORS, cadena JWT, Swagger, `MenuSchemaInitializer`. |
+| `adapter/out/storage` | Disco local o AWS S3 | `ObjectStoragePort`: evidencias de solicitudes (`STORAGE_PROVIDER`). |
+| `config/` | Adaptadores | CORS, cadena JWT, Swagger, `MenuSchemaInitializer`, `ObjectStorageConfig`. |
 | `resources/db/schema.sql` | Base ya instalada | Parche idempotente al arrancar (roles, menú, cuentas de demo). |
 
 ### 4.6 Base de datos (`database/`)
@@ -192,16 +193,16 @@ El caso de uso **pide un puerto** (`permisoRepository.save(...)`). No sabe si de
 | Archivo | Habla con | Para qué |
 |---|---|---|
 | `00_create_database.sql` | Instancia PostgreSQL | Crea `rrhh_andina`. |
-| `01_install.sql` | Esquema `public` | Tablas, menú, roles, 4 cuentas y flujos. |
-| `02_reset.sql` | Misma base | Limpia trámites y vuelve a sembrar la demo. |
+| `01_schema.sql` | Esquema `public` | DDL (tablas, triggers, vistas). |
+| `02_data.sql` | Misma base | Menú, roles, cuentas demo y flujos. |
 
-JPA no crea el modelo: el origen de verdad del esquema es `01_install.sql`.
+JPA no crea el modelo: el origen de verdad es `01_schema.sql` + `02_data.sql`.
 
 ---
 
 ## 5. Recorrido de una solicitud (ejemplo)
 
-Juan (`EMPLEADO`) registra un permiso particular. El primer paso debe quedar en su jefe inmediato (Pantoja), según el organigrama.
+Isabel (`EMPLEADO`) registra un permiso particular. El primer paso debe quedar en su jefe inmediato (Pantoja), según el organigrama.
 
 ```mermaid
 sequenceDiagram
@@ -227,7 +228,7 @@ sequenceDiagram
 
 Más adelante, Pantoja abre **Bandeja**. `AprobacionController` llama `SolicitudUseCase.bandeja()`. El servicio usa `BandejaAsignacion` (dominio) y `CurrentUserPort` (quién está logueado, sin acoplar Spring Security al caso de uso).
 
-Si el trámite es de salud, el paso 2 lo atiende el rol `RRHH` (`carla.reyes`). Si es comisión, el paso 2 es `GERENCIA` (en la demo lo cubre `jesus.mechan` como `ADMIN`).
+Si el trámite es descanso médico (`SALUD`), el paso 1 lo completa el solicitante (adjunto) y el paso 2 lo atiende el rol `RRHH` (`carla.reyes`); el jefe inmediato solo recibe notificación al cierre. Si es comisión, el paso 2 es `GERENCIA` (en la demo lo cubre `jesus.mechan` como `ADMIN`).
 
 ---
 

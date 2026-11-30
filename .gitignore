@@ -1,20 +1,21 @@
-# Utilidades solo locales (LaunchAgent / adb); no forman parte del despliegue.
-# Solo la carpeta /scripts de la raíz (no docs/scripts).
+# Utilidades / tooling solo locales (no forman parte del despliegue).
 /scripts/
+scripts/
 .agents/
 .tools/
 skills-lock.json
+docs/ppt-assets/
+docs/scripts/
 
 # Reportes generados (mvn test/verify o al arrancar la API)
 docs/seguridad-report.html
 **/seguridad-report.html
 
 # Assets / scripts solo locales para armar PPT (no van al remoto)
-docs/ppt-assets/
 docs/scripts/generar_ppt_seguridad_s14.py
 docs/scripts/generar_ppt_sem13_testing.py
 
-# Secretos
+# Secretos y credenciales
 .env
 .env.*
 !.env.example
@@ -23,34 +24,54 @@ docs/scripts/generar_ppt_sem13_testing.py
 **/service-account*.json
 **/google-services.json
 **/GoogleService-Info.plist
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_rsa.*
+*.keystore
+*.jks
 
 # SO / IDE / temporales de Office (lock ~$*.pptx)
 .DS_Store
 Thumbs.db
+Desktop.ini
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 *.swp
 *.swo
 *.iml
+*.ipr
+*.iws
 ~$*
 **/~$*
 
-# Node / frontend caches (por si aplica)
+# Node / frontend caches (refuerzo)
 node_modules/
 dist/
+dist-ssr/
 .next/
 .turbo/
+.vite/
+coverage/
+*.tsbuildinfo
 *.log
 npm-debug.log*
+yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
 # Java / backend build (refuerzo; backend/.gitignore también aplica)
 **/target/
+**/out/
 **/.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar
 *.war
+*.ear
 hs_err_pid*
+replay_pid*
 
 # Flutter / mobile (refuerzo del mobile/.gitignore)
 mobile/.dart_tool/
@@ -59,6 +80,7 @@ mobile/.flutter-plugins-dependencies
 mobile/.packages
 mobile/.pub-cache/
 mobile/.pub/
+mobile/.pub-preload-cache/
 mobile/build/
 mobile/coverage/
 mobile/**/local.properties
@@ -79,8 +101,34 @@ mobile/android/.gradle/
 mobile/android/**/.cxx/
 mobile/android/captures/
 
-# Misc
+# Backups de BD (no versionar dumps)
+database/backups/
+*.dump
+
+# Logs del backend / adjuntos locales
+backend/logs/
+backend/uploads/
+
+# Reportes ZAP generados (se versiona el resumen en docs/seguridad/)
+security/zap/reports/*.md
+
+# Temporales / locks de Word y PowerPoint
+**/~$*.docx
+**/~$*.pptx
 *.tmp
+~WRL*.tmp
+docs/**/*.pptx
+docs/**/*Presentacion*.pptx
+docs/**/*Presentación*.pptx
+
+# Workspace / tooling root innecesario (solo raíz del monorepo)
+*.code-workspace
+/package.json
+/package-lock.json
+
+# Misc
 *.temp
 *.bak
 *.orig
+*.rej
+*~

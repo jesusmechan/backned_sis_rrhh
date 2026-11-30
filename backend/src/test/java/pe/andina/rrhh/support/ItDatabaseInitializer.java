@@ -15,11 +15,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Prepara {@code rrhh_andina_it} con {@code database/01_install.sql} antes de levantar el contexto.
- * Aísla las IT de la base de desarrollo {@code rrhh_andina}.
+ * Prepara {@code rrhh_andina_it} con {@code database/01_schema.sql} + {@code 02_data.sql}
+ * antes de levantar el contexto. Aísla las IT de la base de desarrollo {@code rrhh_andina}.
  */
 public class ItDatabaseInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
@@ -53,7 +54,7 @@ public class ItDatabaseInitializer implements ApplicationContextInitializer<Conf
         synchronized (LOCK) {
             if (!schemaReady) {
                 createDatabaseIfMissing(hostUrl, username, password);
-                applyInstallScript(itJdbcUrl, username, password);
+                applyInstallScripts(itJdbcUrl, username, password);
                 schemaReady = true;
             }
         }
@@ -93,36 +94,45 @@ public class ItDatabaseInitializer implements ApplicationContextInitializer<Conf
         }
     }
 
-    private static void applyInstallScript(String jdbcUrl, String username, String password) {
-        Path script = resolveInstallScript();
-        String sql;
-        try {
-            sql = Files.readString(script, StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            throw new IllegalStateException("No se pudo leer " + script.toAbsolutePath(), ex);
-        }
+    private static void applyInstallScripts(String jdbcUrl, String username, String password) {
+        List<Path> scripts = resolveInstallScripts();
         try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
              Statement statement = connection.createStatement()) {
-            statement.execute(sql);
+            for (Path script : scripts) {
+                String sql;
+                try {
+                    sql = Files.readString(script, StandardCharsets.UTF_8);
+                } catch (IOException ex) {
+                    throw new IllegalStateException("No se pudo leer " + script.toAbsolutePath(), ex);
+                }
+                try {
+                    statement.execute(sql);
+                } catch (SQLException ex) {
+                    throw new IllegalStateException(
+                            "Falló la carga de " + script.toAbsolutePath() + " sobre " + IT_DB, ex);
+                }
+            }
         } catch (SQLException ex) {
-            throw new IllegalStateException(
-                    "Falló la carga de " + script.toAbsolutePath() + " sobre " + IT_DB, ex);
+            throw new IllegalStateException("No se pudo conectar a " + IT_DB, ex);
         }
     }
 
-    private static Path resolveInstallScript() {
+    private static List<Path> resolveInstallScripts() {
         Path workingDir = Path.of(System.getProperty("user.dir"));
-        Path[] candidates = {
-                workingDir.resolve("database").resolve("01_install.sql"),
-                workingDir.resolve("..").resolve("database").resolve("01_install.sql")
+        Path[] roots = {
+                workingDir.resolve("database"),
+                workingDir.resolve("..").resolve("database")
         };
-        for (Path candidate : candidates) {
-            if (Files.isRegularFile(candidate)) {
-                return candidate.normalize().toAbsolutePath();
+        for (Path root : roots) {
+            Path schema = root.resolve("01_schema.sql");
+            Path data = root.resolve("02_data.sql");
+            if (Files.isRegularFile(schema) && Files.isRegularFile(data)) {
+                return List.of(schema.normalize().toAbsolutePath(), data.normalize().toAbsolutePath());
             }
         }
         throw new IllegalStateException(
-                "No se encontró database/01_install.sql (cwd=" + workingDir.toAbsolutePath() + ")");
+                "No se encontraron database/01_schema.sql y 02_data.sql (cwd="
+                        + workingDir.toAbsolutePath() + ")");
     }
 
     private static String firstNonBlank(String... values) {

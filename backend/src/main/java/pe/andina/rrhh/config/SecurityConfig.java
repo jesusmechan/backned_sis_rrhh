@@ -17,6 +17,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.CrossOriginEmbedderPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import pe.andina.rrhh.adapter.in.security.JwtAuthFilter;
 import pe.andina.rrhh.adapter.in.security.JwtProperties;
@@ -28,6 +31,18 @@ public class SecurityConfig {
 
     /** Factor de trabajo BCrypt (OWASP recomienda ≥10; usamos 12). */
     private static final int BCRYPT_STRENGTH = 12;
+
+    /** CSP compatible con Swagger UI (scripts/estilos embebidos) y con la API JSON. */
+    private static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            "form-action 'self'");
 
     @Value("${app.swagger.enabled:true}")
     private boolean swaggerEnabled;
@@ -54,20 +69,24 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .headers(headers -> {
-                    headers.contentTypeOptions(Customizer.withDefaults());
-                    headers.frameOptions(frame -> frame.deny());
-                    headers.httpStrictTransportSecurity(hsts -> hsts
-                            .includeSubDomains(true)
-                            .preload(true)
-                            .maxAgeInSeconds(31_536_000));
-                    headers.referrerPolicy(referrer -> referrer
-                            .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
-                    headers.permissionsPolicy(permissions -> permissions
-                            .policy("camera=(), microphone=(), geolocation=()"));
-                    headers.contentSecurityPolicy(csp -> csp
-                            .policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'"));
-                })
+                .headers(headers -> headers
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .frameOptions(frame -> frame.deny())
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .preload(true)
+                                .maxAgeInSeconds(31_536_000))
+                        .referrerPolicy(referrer -> referrer.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(policy -> policy.policy(
+                                "geolocation=(), microphone=(), camera=(), payment=()"))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .crossOriginOpenerPolicy(coop -> coop.policy(
+                                CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy.SAME_ORIGIN))
+                        .crossOriginEmbedderPolicy(coep -> coep.policy(
+                                CrossOriginEmbedderPolicyHeaderWriter.CrossOriginEmbedderPolicy.REQUIRE_CORP))
+                        .crossOriginResourcePolicy(corp -> corp.policy(
+                                CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy.SAME_ORIGIN)))
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(
                             "/api/auth/login",
@@ -75,11 +94,15 @@ public class SecurityConfig {
                             "/api/configuracion/publica",
                             "/error",
                             "/ws",
-                            "/ws/**"
+                            "/ws/**",
+                            "/actuator/health",
+                            "/actuator/health/**",
+                            "/actuator/prometheus"
                     ).permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers(
                                 "/swagger-ui.html",
+                                "/swagger-ui",
                                 "/swagger-ui/**",
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",

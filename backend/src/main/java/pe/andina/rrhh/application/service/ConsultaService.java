@@ -3,8 +3,8 @@ package pe.andina.rrhh.application.service;
 import org.springframework.stereotype.Service;
 import pe.andina.rrhh.application.port.in.ConsultaUseCase;
 import org.springframework.transaction.annotation.Transactional;
-import pe.andina.rrhh.application.dto.AppDtos.AuditoriaResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HistorialResponse;
+import pe.andina.rrhh.application.dto.AuditoriaResponse;
+import pe.andina.rrhh.application.dto.HistorialResponse;
 import pe.andina.rrhh.application.port.out.AuditoriaPort;
 import pe.andina.rrhh.application.port.out.HistorialSolicitudPort;
 

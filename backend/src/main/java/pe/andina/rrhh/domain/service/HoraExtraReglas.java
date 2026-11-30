@@ -5,7 +5,7 @@ import pe.andina.rrhh.domain.exception.DomainException;
 import pe.andina.rrhh.domain.model.Empleado;
 import pe.andina.rrhh.domain.model.SolicitudHoraExtra;
 import pe.andina.rrhh.domain.model.enums.EstadoSolicitud;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraRequest;
+import pe.andina.rrhh.application.dto.HoraExtraRequest;
 import pe.andina.rrhh.application.port.out.SolicitudHoraExtraPort;
 import pe.andina.rrhh.application.port.out.ParametroPort;
 

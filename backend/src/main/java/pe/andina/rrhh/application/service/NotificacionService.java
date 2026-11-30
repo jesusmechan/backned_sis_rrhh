@@ -4,9 +4,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import pe.andina.rrhh.application.dto.AppDtos.ContadorNotificaciones;
-import pe.andina.rrhh.application.dto.AppDtos.NotificacionEvento;
-import pe.andina.rrhh.application.dto.AppDtos.NotificacionResponse;
+import pe.andina.rrhh.application.dto.ContadorNotificaciones;
+import pe.andina.rrhh.application.dto.NotificacionEvento;
+import pe.andina.rrhh.application.dto.NotificacionResponse;
 import pe.andina.rrhh.application.port.in.NotificacionUseCase;
 import pe.andina.rrhh.application.port.out.CurrentUserPort;
 import pe.andina.rrhh.application.port.out.NotificacionPort;
@@ -103,19 +103,47 @@ public class NotificacionService implements NotificacionUseCase {
     @Transactional
     public void avisarResultado(SolicitudPasoAprobacion pasoDecidido, boolean aprobada, Integer idUsuarioExcluido) {
         Contexto ctx = contexto(pasoDecidido);
-        Usuario solicitante = usuarioRepository.findByEmpleado_IdEmpleado(ctx.idEmpleado).orElse(null);
-        if (solicitante == null || (idUsuarioExcluido != null && idUsuarioExcluido.equals(solicitante.getIdUsuario()))) {
-            return;
-        }
         String tipo = aprobada ? "APROBADA" : "RECHAZADA";
         String titulo = aprobada ? "Solicitud aprobada" : "Solicitud rechazada";
-        String mensaje = aprobada
+        String mensajeSolicitante = aprobada
                 ? "Su solicitud de " + ctx.tramite + " fue aprobada."
                 : "Su solicitud de " + ctx.tramite + " fue rechazada.";
         String ruta = "HORA_EXTRA".equals(ctx.tipoSolicitud)
                 ? "/horas-extras/" + ctx.idSolicitud
                 : "/permisos/" + ctx.idSolicitud;
-        publicar(List.of(solicitante), tipo, titulo, mensaje, ruta, ctx.tipoSolicitud, ctx.idSolicitud, pasoDecidido.getIdPasoSolicitud());
+
+        Map<Integer, Usuario> destinatarios = new LinkedHashMap<>();
+        Usuario solicitante = usuarioRepository.findByEmpleado_IdEmpleado(ctx.idEmpleado).orElse(null);
+        if (solicitante != null) {
+            destinatarios.put(solicitante.getIdUsuario(), solicitante);
+        }
+        // Descanso médico: el jefe inmediato solo se notifica al cierre (no aprueba)
+        if (ctx.esDescansoMedico && ctx.idJefeInmediato != null) {
+            usuarioRepository.findByEmpleado_IdEmpleado(ctx.idJefeInmediato).ifPresent(jefe ->
+                    destinatarios.put(jefe.getIdUsuario(), jefe));
+        }
+        if (idUsuarioExcluido != null) {
+            destinatarios.remove(idUsuarioExcluido);
+        }
+        if (destinatarios.isEmpty()) {
+            return;
+        }
+        String mensaje = mensajeSolicitante;
+        if (ctx.esDescansoMedico && destinatarios.size() > 1) {
+            mensaje = aprobada
+                    ? "El descanso médico de " + ctx.solicitante + " fue validado y justificado para pago."
+                    : "El descanso médico de " + ctx.solicitante + " fue rechazado con cargo a descuento de haberes.";
+            // El solicitante recibe el mensaje personal; el jefe el de equipo
+            if (solicitante != null && destinatarios.containsKey(solicitante.getIdUsuario())) {
+                publicar(List.of(solicitante), tipo, titulo, mensajeSolicitante, ruta,
+                        ctx.tipoSolicitud, ctx.idSolicitud, pasoDecidido.getIdPasoSolicitud());
+                destinatarios.remove(solicitante.getIdUsuario());
+            }
+        }
+        if (!destinatarios.isEmpty()) {
+            publicar(new ArrayList<>(destinatarios.values()), tipo, titulo, mensaje, ruta,
+                    ctx.tipoSolicitud, ctx.idSolicitud, pasoDecidido.getIdPasoSolicitud());
+        }
     }
 
     private void publicar(List<Usuario> destinatarios, String tipo, String titulo, String mensaje,
@@ -177,13 +205,16 @@ public class NotificacionService implements NotificacionUseCase {
         if (paso.getSolicitudPermiso() != null) {
             SolicitudPermiso s = paso.getSolicitudPermiso();
             Empleado e = s.getEmpleado();
+            boolean esDescanso = s.getTipoPermiso() != null
+                    && "SALUD".equalsIgnoreCase(s.getTipoPermiso().getCodigo());
+            Integer idJefe = e.getJefeInmediato() != null ? e.getJefeInmediato().getIdEmpleado() : null;
             return new Contexto("PERMISO", s.getIdSolicitudPermiso(), e.getIdEmpleado(),
-                    e.nombreCompleto(), s.getTipoPermiso().getNombre());
+                    e.nombreCompleto(), s.getTipoPermiso().getNombre(), esDescanso, idJefe);
         }
         SolicitudHoraExtra s = paso.getSolicitudHoraExtra();
         Empleado e = s.getEmpleado();
         return new Contexto("HORA_EXTRA", s.getIdSolicitudHoraExtra(), e.getIdEmpleado(),
-                e.nombreCompleto(), "horas extras");
+                e.nombreCompleto(), "horas extras", false, null);
     }
 
     private NotificacionResponse toResponse(Notificacion n) {
@@ -193,5 +224,6 @@ public class NotificacionService implements NotificacionUseCase {
     }
 
     private record Contexto(String tipoSolicitud, Integer idSolicitud, Integer idEmpleado,
-                            String solicitante, String tramite) {}
+                            String solicitante, String tramite, boolean esDescansoMedico,
+                            Integer idJefeInmediato) {}
 }

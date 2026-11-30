@@ -55,6 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     final api = context.read<AuthProvider>().api;
+    // Revalida la URL configurada ahora (no reutiliza un «último OK» muerto).
     final msg = await probeServerMessage(api);
     if (!mounted) return;
     setState(() {
@@ -273,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (kDebugMode) ...[
                             const SizedBox(height: 6),
                             Text(
-                              'Usuario de prueba: juan.espinoza / Andina2026',
+                              'Usuario de prueba: isabel.pinedo / Andina2026',
                               style: TextStyle(fontSize: 12, color: muted),
                             ),
                           ],

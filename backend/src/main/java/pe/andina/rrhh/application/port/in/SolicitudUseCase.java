@@ -1,14 +1,14 @@
 package pe.andina.rrhh.application.port.in;
 
 import java.util.List;
-import pe.andina.rrhh.application.dto.AppDtos.BandejaItem;
-import pe.andina.rrhh.application.dto.AppDtos.DecisionRequest;
-import pe.andina.rrhh.application.dto.AppDtos.HistorialResponse;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraRequest;
-import pe.andina.rrhh.application.dto.AppDtos.HoraExtraResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PasoResponse;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoRequest;
-import pe.andina.rrhh.application.dto.AppDtos.PermisoResponse;
+import pe.andina.rrhh.application.dto.BandejaItem;
+import pe.andina.rrhh.application.dto.DecisionRequest;
+import pe.andina.rrhh.application.dto.HistorialResponse;
+import pe.andina.rrhh.application.dto.HoraExtraRequest;
+import pe.andina.rrhh.application.dto.HoraExtraResponse;
+import pe.andina.rrhh.application.dto.PasoResponse;
+import pe.andina.rrhh.application.dto.PermisoRequest;
+import pe.andina.rrhh.application.dto.PermisoResponse;
 
 /**
  * Trámites de permisos y horas extras y su circuito de aprobación.
@@ -39,8 +39,11 @@ public interface SolicitudUseCase {
      */
     HoraExtraResponse crearHoraExtra(HoraExtraRequest request);
 
-    /** @return permisos visibles para el usuario actual según su rol */
+    /** @return solo los permisos del trabajador asociado al usuario (pantalla Permisos) */
     List<PermisoResponse> listarPermisos();
+
+    /** @return todos los permisos (reportes / exportación; el controlador exige permiso de reporte) */
+    List<PermisoResponse> listarPermisosReporte();
 
     /**
      * @param id identificador de la solicitud de permiso
@@ -48,8 +51,11 @@ public interface SolicitudUseCase {
      */
     PermisoResponse obtenerPermiso(Integer id);
 
-    /** @return horas extras visibles para el usuario actual según su rol */
+    /** @return solo las horas extras del trabajador asociado al usuario */
     List<HoraExtraResponse> listarHorasExtras();
+
+    /** @return todas las horas extras (reportes / exportación) */
+    List<HoraExtraResponse> listarHorasExtrasReporte();
 
     /**
      * @param id identificador de la solicitud de horas extras
@@ -58,7 +64,7 @@ public interface SolicitudUseCase {
     HoraExtraResponse obtenerHoraExtra(Integer id);
 
     /**
-     * Cancela un permiso pendiente; sus pasos abiertos pasan a {@code CANCELADO}.
+     * Cancela un permiso pendiente del solicitante; sus pasos abiertos pasan a {@code CANCELADO}.
      *
      * @param id identificador de la solicitud
      * @return el permiso en estado {@code CANCELADO}
@@ -66,7 +72,7 @@ public interface SolicitudUseCase {
     PermisoResponse cancelarPermiso(Integer id);
 
     /**
-     * Cancela horas extras pendientes; sus pasos abiertos pasan a {@code CANCELADO}.
+     * Cancela horas extras pendientes del solicitante; sus pasos abiertos pasan a {@code CANCELADO}.
      *
      * @param id identificador de la solicitud
      * @return la solicitud en estado {@code CANCELADO}

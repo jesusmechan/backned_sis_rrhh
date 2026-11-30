@@ -11,7 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import pe.andina.rrhh.application.dto.AppDtos.SesionResponse;
+import pe.andina.rrhh.application.dto.SesionResponse;
 import pe.andina.rrhh.application.dto.AuthDtos.AuthResponse;
 import pe.andina.rrhh.application.dto.AuthDtos.LoginRequest;
 import pe.andina.rrhh.application.port.in.AuthUseCase;
@@ -44,14 +44,14 @@ class AuthControllerTest {
     @Test
     @DisplayName("POST /api/auth/login devuelve 200 y JSON con tokens")
     void loginOk() throws Exception {
-        var sesion = new SesionResponse(10, "juan.espinoza", "j@andina.pe", "EMPLEADO", "Empleado",
+        var sesion = new SesionResponse(10, "isabel.pinedo", "isabel.pinedo@andina.pe", "EMPLEADO", "Empleado",
                 1, null, "Juan", List.of(), List.of());
         when(authService.login(any(LoginRequest.class))).thenReturn(
                 new AuthResponse("access", "refresh-1", "Bearer", 3600, sesion));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new LoginRequest("juan.espinoza", "Andina2026"))))
+                        .content(objectMapper.writeValueAsString(new LoginRequest("isabel.pinedo", "Andina2026"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"));
@@ -76,7 +76,7 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new LoginRequest("juan.espinoza", "mala"))))
+                        .content(objectMapper.writeValueAsString(new LoginRequest("isabel.pinedo", "mala"))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
     }
