@@ -167,6 +167,14 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
+                    <!-- Tras Failsafe: el reporte incluye también la cobertura de las pruebas de integración -->
+                    <execution>
+                        <id>report-merged</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
                 </executions>
             </plugin>
             <!-- Escaneo de CVEs: mvn -DskipTests org.owasp:dependency-check-maven:check -->

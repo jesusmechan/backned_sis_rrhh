@@ -1,6 +1,5 @@
 # Utilidades / tooling solo locales (no forman parte del despliegue).
 /scripts/
-scripts/
 .agents/
 .tools/
 skills-lock.json
@@ -64,7 +63,7 @@ pnpm-debug.log*
 
 # Java / backend build (refuerzo; backend/.gitignore también aplica)
 **/target/
-**/out/
+/out/
 **/.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar

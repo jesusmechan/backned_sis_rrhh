@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import pe.andina.rrhh.application.port.out.MetricsPort;
 import pe.andina.rrhh.config.RateLimitProperties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,7 +32,7 @@ class RateLimitFilterTest {
         props.setEnabled(true);
         props.setAuthPerMinute(5);
         props.setApiPerMinute(100);
-        filter = new RateLimitFilter(props, new RateLimitService(props), new ObjectMapper().findAndRegisterModules());
+        filter = new RateLimitFilter(props, new RateLimitService(props), new ObjectMapper().findAndRegisterModules(), mock(MetricsPort.class));
         chain = mock(FilterChain.class);
     }
 

@@ -7,7 +7,7 @@
 target/
 bin/
 build/
-out/
+/out/
 *.class
 *.jar
 *.war
