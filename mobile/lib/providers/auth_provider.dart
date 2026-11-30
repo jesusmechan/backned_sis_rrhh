@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../config/api_config.dart';
+import '../models/adjunto.dart';
 import '../models/marcacion.dart';
 import '../models/notificacion.dart';
 import '../models/permiso.dart';
@@ -57,7 +59,8 @@ class AuthProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await _api.prepareConnection();
+      // Respeta la URL guardada en login («Cambiar / Guardar» / Nube / USB).
+      await _api.applyConfiguredUrl();
       ApiException? unreachable;
       for (var i = 0; i < 3; i++) {
         try {
@@ -69,7 +72,13 @@ class AuthProvider extends ChangeNotifier {
           if (i < 2) {
             await Future<void>.delayed(const Duration(milliseconds: 800));
           } else {
-            await _api.prepareConnection();
+            // Solo si no hay URL manual: reintenta sondeo de hosts.
+            final manual = await ApiConfig.getManualBaseUrl();
+            if (manual == null || manual.trim().isEmpty) {
+              await _api.prepareConnection();
+            } else {
+              await _api.applyConfiguredUrl();
+            }
           }
         }
       }
@@ -233,6 +242,43 @@ class AuthProvider extends ChangeNotifier {
     if (horaFin != null && horaFin.isNotEmpty) body['horaFin'] = _conSegundos(horaFin);
     final data = await _api.post('/api/permisos', body: body) as Map<String, dynamic>;
     return Permiso.fromJson(data);
+  }
+
+  Future<List<Adjunto>> listarAdjuntosPermiso(int idSolicitud) async {
+    final data = await _api.get('/api/permisos/$idSolicitud/adjuntos') as List<dynamic>;
+    return data.map((e) => Adjunto.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Adjunto> subirAdjuntoPermiso({
+    required int idSolicitud,
+    required String filePath,
+    required String filename,
+    String? contentType,
+    int? idPaso,
+  }) async {
+    final query = idPaso == null ? null : {'idPaso': '$idPaso'};
+    final data = await _api.postMultipart(
+      '/api/permisos/$idSolicitud/adjuntos',
+      fieldName: 'archivo',
+      filePath: filePath,
+      filename: filename,
+      contentType: contentType,
+      query: query,
+    ) as Map<String, dynamic>;
+    return Adjunto.fromJson(data);
+  }
+
+  Future<Uint8List> descargarAdjuntoPermiso(int idSolicitud, int idAdjunto) =>
+      _api.getBytes('/api/permisos/$idSolicitud/adjuntos/$idAdjunto');
+
+  Future<void> eliminarAdjuntoPermiso(int idSolicitud, int idAdjunto) =>
+      _api.delete('/api/permisos/$idSolicitud/adjuntos/$idAdjunto');
+
+  Future<void> cambiarPassword({required String actual, required String nueva}) async {
+    await _api.put('/api/usuarios/me/password', body: {
+      'actual': actual,
+      'nueva': nueva,
+    });
   }
 
   String _conSegundos(String hora) => hora.length == 5 ? '$hora:00' : hora;

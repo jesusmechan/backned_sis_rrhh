@@ -25,6 +25,9 @@ class ApiConfig {
 
   static const String defaultHost = 'http://127.0.0.1:8080';
 
+  /// API de producción (Render). Preferir esta frente al servicio antiguo `rrhh-api-2bgd`.
+  static const String cloudHost = 'https://backned-sis-rrhh-api.onrender.com';
+
   static Duration waitFor(String url) =>
       url.startsWith('https://') ? cloudProbeTimeout : probeTimeout;
 
@@ -122,6 +125,8 @@ class ApiConfig {
 
     if (_override.isNotEmpty) add(_override);
     add(lastOk);
+    // Nube vigente (evita el host antiguo caído `rrhh-api-2bgd`).
+    add(cloudHost);
 
     if (kIsWeb) {
       add('http://localhost:8080');

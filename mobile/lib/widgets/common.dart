@@ -349,6 +349,20 @@ class _PasoTile extends StatelessWidget {
                       responsable,
                       style: TextStyle(color: AppColors.mutedOf(context)),
                     ),
+                  if (paso.requiereAdjunto || paso.esCarga)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        paso.esCarga
+                            ? 'Paso de carga · requiere adjunto'
+                            : 'Requiere adjunto',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.warn,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   if (paso.fechaDecision != null)
                     Text(
                       fechaHora(paso.fechaDecision),

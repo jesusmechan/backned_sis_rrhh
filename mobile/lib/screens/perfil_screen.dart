@@ -6,6 +6,7 @@ import '../models/solicitud.dart';
 import '../models/usuario.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import 'cambio_password_screen.dart';
 import 'configuracion_screen.dart';
 import 'seguridad_notificaciones_screen.dart';
 
@@ -156,6 +157,21 @@ class PerfilScreen extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const ConfiguracionScreen(),
+                    ),
+                  );
+                },
+              ),
+              Divider(height: 1, indent: 68, color: tokens.line),
+              _NavRow(
+                icon: Icons.lock_reset_rounded,
+                iconBg: const Color(0xFFFFF7ED),
+                iconFg: const Color(0xFFC2410C),
+                title: 'Cambiar contraseña',
+                subtitle: 'Actualizar acceso a la cuenta',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const CambioPasswordScreen(),
                     ),
                   );
                 },

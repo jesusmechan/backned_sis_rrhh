@@ -6,7 +6,7 @@
 
 | Archivo | Versión | ABI | Tamaño | API |
 |---------|---------|-----|--------|-----|
-| [andina-rrhh-arm64-v1.0.0.apk](andina-rrhh-arm64-v1.0.0.apk) | 1.0.0 | arm64-v8a | ~57 MB | `https://rrhh-api-2bgd.onrender.com` |
+| [andina-rrhh-arm64-v1.0.0.apk](andina-rrhh-arm64-v1.0.0.apk) | 1.0.0 | arm64-v8a | ~57 MB | `https://backned-sis-rrhh-api.onrender.com` |
 
 Instalación: abrir el enlace **en el celular** → permitir orígenes desconocidos → instalar.
 
@@ -20,7 +20,7 @@ Más detalle: [`../README.md`](../README.md).
 
 | Archivo | Versión | Arquitectura | Tamaño | API |
 |---------|---------|--------------|--------|-----|
-| [andina-rrhh-ios-v1.0.0.ipa](andina-rrhh-ios-v1.0.0.ipa) | 1.0.0 | arm64 | ~9 MB | `https://rrhh-api-2bgd.onrender.com` |
+| [andina-rrhh-ios-v1.0.0.ipa](andina-rrhh-ios-v1.0.0.ipa) | 1.0.0 | arm64 | ~9 MB | `https://backned-sis-rrhh-api.onrender.com` |
 
 **No se instala abriendo el IPA en Safari.** Hace falta PC Windows + [Sideloadly](https://sideloadly.io/) + cable USB.
 

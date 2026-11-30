@@ -86,11 +86,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// USB + `adb reverse tcp:8080 tcp:8080` → el celular habla con la Mac en :8080.
   Future<void> _useUsbLocalhost() async {
-    await ApiConfig.saveCustomBaseUrl('http://127.0.0.1:8080');
+    await _applySavedUrl('http://127.0.0.1:8080');
+  }
+
+  /// API de producción en Render (guarda y deja de sondear hosts locales).
+  Future<void> _useCloudApi() async {
+    await _applySavedUrl(ApiConfig.cloudHost);
+  }
+
+  Future<void> _applySavedUrl(String url) async {
+    await ApiConfig.saveCustomBaseUrl(url);
     if (!mounted) return;
     final api = context.read<AuthProvider>().api;
     api.resetBaseUrl();
-    await api.ensureReady();
+    await api.applyConfiguredUrl();
     if (!mounted) return;
     setState(() {
       _apiUrl = api.baseUrlLabel;
@@ -226,6 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 16),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(Icons.dns_outlined, size: 18, color: muted),
                               const SizedBox(width: 8),
@@ -235,9 +245,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: TextStyle(fontSize: 12, color: muted),
                                 ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 4,
+                            children: [
                               TextButton(
                                 onPressed: busy ? null : _editServer,
-                                child: const Text('Cambiar'),
+                                child: const Text('Cambiar / Guardar'),
+                              ),
+                              TextButton(
+                                onPressed: busy ? null : _useCloudApi,
+                                child: const Text('Nube'),
                               ),
                               TextButton(
                                 onPressed: busy ? null : _useUsbLocalhost,

@@ -16,7 +16,7 @@ No hace falta Mac ni cuenta de desarrollador de pago.
 | Programa | [Sideloadly](https://sideloadly.io/) (gratis) |
 | Archivo | `andina-rrhh-ios-v1.0.0.ipa` (~9 MB) |
 
-**API de la app:** `https://rrhh-api-2bgd.onrender.com`  
+**API de la app:** `https://backned-sis-rrhh-api.onrender.com`  
 (ya viene configurada; también se puede cambiar en Perfil → Configuración).
 
 ---
@@ -132,7 +132,7 @@ Consejo: anota en el calendario “Renovar Andina RRHH” cada domingo, por ejem
 ### La app se instala pero no conecta al servidor
 - Revisa Wi‑Fi / datos móviles.
 - En la app: **Perfil → Configuración → Servidor API**  
-  Debe ser: `https://rrhh-api-2bgd.onrender.com`  
+  Debe ser: `https://backned-sis-rrhh-api.onrender.com`  
   (sin barra final).
 - Si Render está dormido, espera 1 minuto y reintenta el login.
 
@@ -166,6 +166,6 @@ No con este método. Hace falta Sideloadly en el PC y el cable USB.
 | iOS mínimo | 15.0 |
 | Arquitectura | arm64 (iPhone modernos) |
 | Firma del IPA del repo | Sin firmar (Sideloadly firma al instalar) |
-| API embebida | `https://rrhh-api-2bgd.onrender.com` |
+| API embebida | `https://backned-sis-rrhh-api.onrender.com` |
 
 Documentación general de la app: [`../README.md`](../README.md).

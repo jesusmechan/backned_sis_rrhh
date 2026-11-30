@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,6 +133,43 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body, String? idempotencyKey}) =>
       _send('POST', path, body: body, idempotencyKey: idempotencyKey);
 
+  Future<dynamic> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
+
+  Future<dynamic> delete(String path) => _send('DELETE', path);
+
+  /// Descarga binaria (adjuntos).
+  Future<Uint8List> getBytes(String path, {Map<String, String>? query}) async {
+    final response = await _raw('GET', path, query: query, accept: '*/*');
+    if (response.statusCode >= 400) {
+      throw ApiException(
+        _parseError(response.statusCode, utf8.decode(response.bodyBytes)),
+        statusCode: response.statusCode,
+      );
+    }
+    await ApiConfig.markReachable(await baseUrl);
+    return response.bodyBytes;
+  }
+
+  /// Subida multipart (`archivo` + query opcional).
+  Future<dynamic> postMultipart(
+    String path, {
+    required String fieldName,
+    required String filePath,
+    required String filename,
+    String? contentType,
+    Map<String, String>? query,
+  }) async {
+    return _sendMultipart(
+      path,
+      fieldName: fieldName,
+      filePath: filePath,
+      filename: filename,
+      contentType: contentType,
+      query: query,
+    );
+  }
+
   Future<void> ping() async {
     final root = await baseUrl;
     final wait = ApiConfig.waitFor(root);
@@ -234,16 +272,17 @@ class ApiClient {
     return await ApiConfig.isReachable(_baseUrl!);
   }
 
-  Future<dynamic> _send(
+  Future<http.Response> _raw(
     String method,
     String path, {
     Object? body,
     Map<String, String>? query,
     String? idempotencyKey,
+    String accept = 'application/json',
     bool retriedAuth = false,
     bool retriedNetwork = false,
   }) async {
-    final headers = <String, String>{'Accept': 'application/json'};
+    final headers = <String, String>{'Accept': accept};
     if (body != null) headers['Content-Type'] = 'application/json';
     if (idempotencyKey != null) headers['Idempotency-Key'] = idempotencyKey;
     final token = await getAccessToken();
@@ -257,27 +296,37 @@ class ApiClient {
       final Future<http.Response> request = switch (method) {
         'GET' => http.get(uri, headers: headers),
         'POST' => http.post(uri, headers: headers, body: encoded),
+        'PUT' => http.put(uri, headers: headers, body: encoded),
+        'DELETE' => http.delete(uri, headers: headers),
         _ => throw ApiException('Método no soportado: $method'),
       };
       response = await request.timeout(ApiConfig.timeout);
     } on TimeoutException {
       if (!retriedNetwork && await _redetectAndRetry()) {
-        return _send(method, path,
-            body: body,
-            query: query,
-            idempotencyKey: idempotencyKey,
-            retriedAuth: retriedAuth,
-            retriedNetwork: true);
+        return _raw(
+          method,
+          path,
+          body: body,
+          query: query,
+          idempotencyKey: idempotencyKey,
+          accept: accept,
+          retriedAuth: retriedAuth,
+          retriedNetwork: true,
+        );
       }
       throw _sinConexion();
     } on http.ClientException {
       if (!retriedNetwork && await _redetectAndRetry()) {
-        return _send(method, path,
-            body: body,
-            query: query,
-            idempotencyKey: idempotencyKey,
-            retriedAuth: retriedAuth,
-            retriedNetwork: true);
+        return _raw(
+          method,
+          path,
+          body: body,
+          query: query,
+          idempotencyKey: idempotencyKey,
+          accept: accept,
+          retriedAuth: retriedAuth,
+          retriedNetwork: true,
+        );
       }
       throw _sinConexion();
     }
@@ -285,15 +334,40 @@ class ApiClient {
     if (response.statusCode == 401 && !path.startsWith('/api/auth/') && !retriedAuth) {
       final next = await _refreshAccess();
       if (next != null) {
-        return _send(method, path,
-            body: body,
-            query: query,
-            idempotencyKey: idempotencyKey,
-            retriedAuth: true,
-            retriedNetwork: retriedNetwork);
+        return _raw(
+          method,
+          path,
+          body: body,
+          query: query,
+          idempotencyKey: idempotencyKey,
+          accept: accept,
+          retriedAuth: true,
+          retriedNetwork: retriedNetwork,
+        );
       }
       throw ApiException('Su sesión expiró. Vuelva a ingresar.', statusCode: 401);
     }
+    return response;
+  }
+
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? query,
+    String? idempotencyKey,
+    bool retriedAuth = false,
+    bool retriedNetwork = false,
+  }) async {
+    final response = await _raw(
+      method,
+      path,
+      body: body,
+      query: query,
+      idempotencyKey: idempotencyKey,
+      retriedAuth: retriedAuth,
+      retriedNetwork: retriedNetwork,
+    );
 
     if (response.statusCode == 204 || response.bodyBytes.isEmpty) {
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -310,6 +384,98 @@ class ApiClient {
     await ApiConfig.markReachable(await baseUrl);
     final contentType = response.headers['content-type'] ?? '';
     if (contentType.contains('application/json')) return jsonDecode(text);
+    return text;
+  }
+
+  Future<dynamic> _sendMultipart(
+    String path, {
+    required String fieldName,
+    required String filePath,
+    required String filename,
+    String? contentType,
+    Map<String, String>? query,
+    bool retriedAuth = false,
+    bool retriedNetwork = false,
+  }) async {
+    final headers = <String, String>{'Accept': 'application/json'};
+    final token = await getAccessToken();
+    if (token != null) headers['Authorization'] = 'Bearer $token';
+
+    final uri = await _uri(path, query);
+    late http.StreamedResponse streamed;
+    try {
+      final request = http.MultipartRequest('POST', uri);
+      request.headers.addAll(headers);
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          fieldName,
+          filePath,
+          filename: filename,
+        ),
+      );
+      streamed = await request.send().timeout(ApiConfig.timeout);
+    } on TimeoutException {
+      if (!retriedNetwork && await _redetectAndRetry()) {
+        return _sendMultipart(
+          path,
+          fieldName: fieldName,
+          filePath: filePath,
+          filename: filename,
+          contentType: contentType,
+          query: query,
+          retriedAuth: retriedAuth,
+          retriedNetwork: true,
+        );
+      }
+      throw _sinConexion();
+    } on http.ClientException {
+      if (!retriedNetwork && await _redetectAndRetry()) {
+        return _sendMultipart(
+          path,
+          fieldName: fieldName,
+          filePath: filePath,
+          filename: filename,
+          contentType: contentType,
+          query: query,
+          retriedAuth: retriedAuth,
+          retriedNetwork: true,
+        );
+      }
+      throw _sinConexion();
+    }
+
+    final response = await http.Response.fromStream(streamed);
+    if (response.statusCode == 401 && !path.startsWith('/api/auth/') && !retriedAuth) {
+      final next = await _refreshAccess();
+      if (next != null) {
+        return _sendMultipart(
+          path,
+          fieldName: fieldName,
+          filePath: filePath,
+          filename: filename,
+          contentType: contentType,
+          query: query,
+          retriedAuth: true,
+          retriedNetwork: retriedNetwork,
+        );
+      }
+      throw ApiException('Su sesión expiró. Vuelva a ingresar.', statusCode: 401);
+    }
+
+    if (response.statusCode == 204 || response.bodyBytes.isEmpty) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        await ApiConfig.markReachable(await baseUrl);
+      }
+      return null;
+    }
+
+    final text = utf8.decode(response.bodyBytes);
+    if (response.statusCode >= 400) {
+      throw ApiException(_parseError(response.statusCode, text), statusCode: response.statusCode);
+    }
+    await ApiConfig.markReachable(await baseUrl);
+    final ct = response.headers['content-type'] ?? '';
+    if (ct.contains('application/json')) return jsonDecode(text);
     return text;
   }
 

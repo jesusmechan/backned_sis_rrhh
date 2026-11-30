@@ -6,6 +6,7 @@ import '../models/solicitud.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import 'solicitud_detalle_screen.dart';
 
 class PermisoNuevoScreen extends StatefulWidget {
   const PermisoNuevoScreen({super.key});
@@ -145,7 +146,7 @@ class _PermisoNuevoScreenState extends State<PermisoNuevoScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthProvider>().crearPermiso(
+      final creado = await context.read<AuthProvider>().crearPermiso(
             idTipoPermiso: _tipo!.id,
             fechaInicio: _iso(_inicio!),
             fechaFin: _iso(_fin!),
@@ -153,7 +154,18 @@ class _PermisoNuevoScreenState extends State<PermisoNuevoScreen> {
             horaInicio: _porHoras ? _hhmm(_horaInicio!) : null,
             horaFin: _porHoras ? _hhmm(_horaFin!) : null,
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      // Cierra el formulario (refresca la lista) y abre el detalle para adjuntos.
+      nav.pop(true);
+      nav.push(
+        MaterialPageRoute(
+          builder: (_) => SolicitudDetalleScreen(
+            esPermiso: true,
+            id: creado.idSolicitudPermiso,
+          ),
+        ),
+      );
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
