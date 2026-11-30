@@ -1,5 +1,6 @@
 package pe.andina.rrhh.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,10 +17,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.CrossOriginEmbedderPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import pe.andina.rrhh.adapter.in.security.JwtAuthFilter;
 import pe.andina.rrhh.adapter.in.security.JwtProperties;
 
@@ -27,6 +28,9 @@ import pe.andina.rrhh.adapter.in.security.JwtProperties;
 @EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
+
+    /** Factor de trabajo BCrypt (OWASP recomienda ≥10; usamos 12). */
+    private static final int BCRYPT_STRENGTH = 12;
 
     /** CSP compatible con Swagger UI (scripts/estilos embebidos) y con la API JSON. */
     private static final String CONTENT_SECURITY_POLICY = String.join("; ",
@@ -40,9 +44,12 @@ public class SecurityConfig {
             "base-uri 'self'",
             "form-action 'self'");
 
+    @Value("${app.swagger.enabled:true}")
+    private boolean swaggerEnabled;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(BCRYPT_STRENGTH);
     }
 
     @Bean
@@ -62,10 +69,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Cabeceras HTTP para mitigar hallazgos ZAP (CSP, Permissions-Policy, COOP/COEP/CORP)
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
                         .frameOptions(frame -> frame.deny())
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .preload(true)
+                                .maxAgeInSeconds(31_536_000))
                         .referrerPolicy(referrer -> referrer.policy(
                                 ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .permissionsPolicyHeader(policy -> policy.policy(
@@ -77,26 +87,30 @@ public class SecurityConfig {
                                 CrossOriginEmbedderPolicyHeaderWriter.CrossOriginEmbedderPolicy.REQUIRE_CORP))
                         .crossOriginResourcePolicy(corp -> corp.policy(
                                 CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy.SAME_ORIGIN)))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/api/auth/login",
-                                "/api/auth/refresh",
-                                "/api/configuracion/publica",
-                                "/error",
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(
+                            "/api/auth/login",
+                            "/api/auth/refresh",
+                            "/api/configuracion/publica",
+                            "/error",
+                            "/ws",
+                            "/ws/**",
+                            "/actuator/health",
+                            "/actuator/health/**",
+                            "/actuator/prometheus"
+                    ).permitAll();
+                    if (swaggerEnabled) {
+                        auth.requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui",
                                 "/swagger-ui/**",
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",
-                                "/webjars/**",
-                                "/ws",
-                                "/ws/**",
-                                // Scrapes de Prometheus y health checks (Render / orquestadores)
-                                "/actuator/health",
-                                "/actuator/health/**",
-                                "/actuator/prometheus"
-                        ).permitAll()
-                        .anyRequest().authenticated())
+                                "/webjars/**"
+                        ).permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> {
                     response.setStatus(HttpStatus.UNAUTHORIZED.value());
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);

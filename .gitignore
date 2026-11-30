@@ -1,10 +1,18 @@
 # Utilidades / tooling solo locales (no forman parte del despliegue).
-scripts/
+/scripts/
 .agents/
 .tools/
 skills-lock.json
 docs/ppt-assets/
 docs/scripts/
+
+# Reportes generados (mvn test/verify o al arrancar la API)
+docs/seguridad-report.html
+**/seguridad-report.html
+
+# Assets / scripts solo locales para armar PPT (no van al remoto)
+docs/scripts/generar_ppt_seguridad_s14.py
+docs/scripts/generar_ppt_sem13_testing.py
 
 # Secretos y credenciales
 .env
@@ -23,7 +31,7 @@ id_rsa.*
 *.keystore
 *.jks
 
-# SO / IDE
+# SO / IDE / temporales de Office (lock ~$*.pptx)
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -35,6 +43,8 @@ Desktop.ini
 *.iml
 *.ipr
 *.iws
+~$*
+**/~$*
 
 # Node / frontend caches (refuerzo)
 node_modules/
@@ -53,7 +63,7 @@ pnpm-debug.log*
 
 # Java / backend build (refuerzo; backend/.gitignore también aplica)
 **/target/
-**/out/
+/out/
 **/.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar
@@ -102,8 +112,6 @@ backend/uploads/
 security/zap/reports/*.md
 
 # Temporales / locks de Word y PowerPoint
-~$*
-**/~$*
 **/~$*.docx
 **/~$*.pptx
 *.tmp
