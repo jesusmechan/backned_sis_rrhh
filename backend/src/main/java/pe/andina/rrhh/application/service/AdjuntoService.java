@@ -85,6 +85,9 @@ public class AdjuntoService implements AdjuntoUseCase {
         }
         String contentType = normalizarContentType(archivo.getContentType());
         if (!CONTENT_TYPES.contains(contentType)) {
+            contentType = contentTypeDesdeNombre(archivo.getOriginalFilename());
+        }
+        if (!CONTENT_TYPES.contains(contentType)) {
             throw DomainException.badRequest("Solo se admiten PDF, JPG, PNG, WEBP o Word");
         }
         String nombre = sanitizarNombre(archivo.getOriginalFilename());
@@ -213,6 +216,23 @@ public class AdjuntoService implements AdjuntoUseCase {
             return "application/octet-stream";
         }
         return raw.split(";")[0].trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Android a menudo manda application/octet-stream; se infiere por la extensión. */
+    private static String contentTypeDesdeNombre(String original) {
+        if (original == null || !original.contains(".")) {
+            return "application/octet-stream";
+        }
+        String ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return switch (ext) {
+            case "pdf" -> "application/pdf";
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            case "doc" -> "application/msword";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            default -> "application/octet-stream";
+        };
     }
 
     private static String sanitizarNombre(String original) {

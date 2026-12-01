@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
@@ -411,6 +412,7 @@ class ApiClient {
           fieldName,
           filePath,
           filename: filename,
+          contentType: _mediaType(contentType, filename),
         ),
       );
       streamed = await request.send().timeout(ApiConfig.timeout);
@@ -477,6 +479,28 @@ class ApiClient {
     final ct = response.headers['content-type'] ?? '';
     if (ct.contains('application/json')) return jsonDecode(text);
     return text;
+  }
+
+  MediaType? _mediaType(String? contentType, String filename) {
+    final raw = (contentType ?? '').split(';').first.trim().toLowerCase();
+    if (raw.isNotEmpty && raw != 'application/octet-stream' && raw.contains('/')) {
+      try {
+        return MediaType.parse(raw);
+      } catch (_) {}
+    }
+    final ext = filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+    return switch (ext) {
+      'pdf' => MediaType('application', 'pdf'),
+      'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
+      'png' => MediaType('image', 'png'),
+      'webp' => MediaType('image', 'webp'),
+      'doc' => MediaType('application', 'msword'),
+      'docx' => MediaType(
+          'application',
+          'vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ),
+      _ => null,
+    };
   }
 
   String _parseError(int status, String text) {
